@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 
+import '../../features/team/team_logic.dart';
 import 'app_database.dart';
 import 'tables.dart';
 
@@ -240,6 +241,46 @@ class DemoSeeder {
               spentAt: Value(now.subtract(Duration(days: e.$5))),
             ),
           );
+    }
+
+    // Seed employees and recent attendance for Team, Attendance & Payroll.
+    final staffRows = [
+      ('Amali Perera', 'Store Manager', '+94 77 411 2233', 7500000),
+      ('Kasun Silva', 'Sales Executive', '+94 71 522 3344', 5200000),
+      ('Nadeesha Jayawardena', 'Inventory Clerk', '+94 76 633 4455', 4800000),
+      ('Ruwan Fernando', 'Delivery Driver', '+94 77 744 5566', 4500000),
+    ];
+    final empIds = <int>[];
+    for (final s in staffRows) {
+      empIds.add(await db.into(db.employees).insert(
+            EmployeesCompanion.insert(
+              name: s.$1,
+              jobTitle: Value(s.$2),
+              phone: Value(s.$3),
+              monthlySalaryMinor: Value(s.$4),
+            ),
+          ));
+    }
+
+    for (var dayOffset = 1; dayOffset <= 7; dayOffset++) {
+      final d = now.subtract(Duration(days: dayOffset));
+      if (d.month != now.month) continue;
+      final dk = formatDateKey(d);
+      for (var i = 0; i < empIds.length; i++) {
+        AttendanceStatus status = AttendanceStatus.present;
+        if (i == 1 && dayOffset == 3) status = AttendanceStatus.halfDay;
+        if (i == 2 && dayOffset == 2) status = AttendanceStatus.absent;
+        if (i == 3 && (dayOffset == 2 || dayOffset == 5)) {
+          status = AttendanceStatus.absent;
+        }
+        await db.into(db.attendance).insert(
+              AttendanceCompanion.insert(
+                employeeId: empIds[i],
+                date: dk,
+                status: status,
+              ),
+            );
+      }
     }
   }
 }
