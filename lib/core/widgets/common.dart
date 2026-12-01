@@ -72,21 +72,24 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 28, bottom: 12),
+      padding: const EdgeInsets.only(top: 24, bottom: 12),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Text(title,
                 style: const TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.w600)),
+                    fontSize: 18, fontWeight: FontWeight.w600)),
           ),
           if (actionLabel != null)
             TextButton(
               onPressed: onAction,
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.muted,
-                minimumSize: const Size(48, 48),
+                minimumSize: const Size(48, 0),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                tapTargetSize: MaterialTapTargetSize.padded,
               ),
               child: Text(actionLabel!),
             ),
