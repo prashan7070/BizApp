@@ -104,7 +104,7 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: DropdownButtonFormField<int?>(
-                value: _customerId,
+                initialValue: _customerId,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Customer'),
                 items: [
@@ -212,9 +212,9 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
                         const TextInputType.numberWithOptions(decimal: true),
                     style: const TextStyle(color: Colors.white),
                     onChanged: (_) => _paidEdited = true,
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       labelText: 'Amount received (blank = paid in full)',
-                      labelStyle: const TextStyle(color: Colors.white54),
+                      labelStyle: TextStyle(color: Colors.white54),
                       fillColor: AppColors.inkSoft,
                     ),
                   ),
