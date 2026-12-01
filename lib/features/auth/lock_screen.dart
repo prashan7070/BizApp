@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../core/security/lock_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/app_background.dart';
 
 /// Handles both first-time PIN creation and everyday unlock.
 class LockScreen extends ConsumerStatefulWidget {
@@ -107,7 +108,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         ? 'Choose a $_len-digit PIN to protect your business data.'
         : 'Enter your PIN to unlock BizApp.';
 
-    return Scaffold(
+    return AppScaffold(
+      strongBackground: true,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),

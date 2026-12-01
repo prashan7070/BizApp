@@ -6,6 +6,7 @@ import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/money.dart';
+import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
 import '../customers/customers_screen.dart';
 
@@ -96,7 +97,7 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
     final total = _total(all);
     final count = _qty.values.fold<int>(0, (a, b) => a + b);
 
-    return Scaffold(
+    return AppScaffold(
       body: SafeArea(
         child: Column(
           children: [

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/widgets/app_background.dart';
 import '../../core/widgets/floating_nav_bar.dart';
 
 /// Hosts the four main tabs and the floating black navigation pill.
@@ -21,7 +22,7 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AppScaffold(
       extendBody: true,
       body: shell,
       bottomNavigationBar: FloatingNavBar(

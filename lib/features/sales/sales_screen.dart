@@ -8,6 +8,7 @@ import '../../core/database/tables.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/money.dart';
+import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/pill_tabs.dart';
 
@@ -26,7 +27,7 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
   @override
   Widget build(BuildContext context) {
     final sales = ref.watch(_allSalesProvider);
-    return Scaffold(
+    return AppScaffold(
       body: SafeArea(
         child: Column(
           children: [

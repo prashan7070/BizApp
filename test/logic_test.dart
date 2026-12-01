@@ -1,7 +1,10 @@
 import 'package:bizapp/core/database/app_database.dart';
 import 'package:bizapp/core/database/tables.dart';
 import 'package:bizapp/core/utils/money.dart';
+import 'package:bizapp/core/widgets/app_background.dart';
+import 'package:bizapp/core/widgets/stat_tile.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -37,5 +40,36 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(await db.select(db.salesOrders).get(), isEmpty);
     });
+  });
+
+  testWidgets('AppScaffold renders AppBackground behind content', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: AppScaffold(
+          body: Center(child: Text('Hello')),
+        ),
+      ),
+    );
+    expect(find.byType(AppBackground), findsOneWidget);
+    expect(find.text('Hello'), findsOneWidget);
+  });
+
+  testWidgets('StatTile keeps KPI value at 20/600 with delta chip',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: StatTile(
+            value: 'Rs385K',
+            label: 'Revenue',
+            deltaPct: 291,
+          ),
+        ),
+      ),
+    );
+    final valueText = tester.widget<Text>(find.text('Rs385K'));
+    expect(valueText.style?.fontSize, 20);
+    expect(valueText.style?.fontWeight, FontWeight.w600);
+    expect(find.text('+291%'), findsOneWidget);
   });
 }

@@ -5,6 +5,7 @@ import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/money.dart';
+import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
 
 final _inventoryQueryProvider = StateProvider<String>((ref) => '');
@@ -18,7 +19,7 @@ class InventoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final products = ref.watch(_inventoryProvider);
-    return Scaffold(
+    return AppScaffold(
       body: SafeArea(
         child: Column(
           children: [
