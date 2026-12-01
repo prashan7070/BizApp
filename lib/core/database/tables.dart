@@ -122,14 +122,16 @@ class Payments extends Table {
 }
 
 // ---------------------------------------------------------------------------
-// Purchasing & accounting (schema ready; screens come in the next phase)
+// Purchasing & accounting
 // ---------------------------------------------------------------------------
+@TableIndex(name: 'idx_purchase_supplier', columns: {#supplierId})
 class PurchaseOrders extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get number => text().unique()(); // PO-00001
   IntColumn get supplierId => integer().references(Suppliers, #id)();
   TextColumn get status => textEnum<PurchaseStatus>()();
   IntColumn get totalMinor => integer()();
+  IntColumn get paidMinor => integer().withDefault(const Constant(0))();
   DateTimeColumn get expectedDate => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
@@ -140,6 +142,17 @@ class PurchaseOrderItems extends Table {
   IntColumn get productId => integer().references(Products, #id)();
   IntColumn get qty => integer()();
   IntColumn get unitCostMinor => integer()();
+}
+
+class SupplierPayments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get supplierId => integer().references(Suppliers, #id)();
+  IntColumn get purchaseOrderId =>
+      integer().nullable().references(PurchaseOrders, #id)();
+  IntColumn get amountMinor => integer()();
+  TextColumn get method => textEnum<PaymentMethod>()();
+  DateTimeColumn get paidAt => dateTime().withDefault(currentDateAndTime)();
+  TextColumn get note => text().nullable()();
 }
 
 class Expenses extends Table {

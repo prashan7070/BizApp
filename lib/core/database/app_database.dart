@@ -55,6 +55,7 @@ class CustomerBalance {
   Payments,
   PurchaseOrders,
   PurchaseOrderItems,
+  SupplierPayments,
   Expenses,
   AuditLogs,
 ])
@@ -67,13 +68,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async => m.createAll(),
         onUpgrade: (m, from, to) async {
-          // Add migration steps here when schemaVersion increases.
+          if (from < 2) {
+            await m.addColumn(purchaseOrders, purchaseOrders.paidMinor);
+            await m.createTable(supplierPayments);
+            await m.createIndex(idxPurchaseSupplier);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
