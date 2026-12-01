@@ -10,6 +10,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../../features/finance/finance_logic.dart';
 import '../../features/purchases/purchases_logic.dart';
+import '../../features/team/team_logic.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -746,6 +747,144 @@ class AppDatabase extends _$AppDatabase {
           unitCostMinor: item.unitCostMinor,
         );
       }).toList();
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Team, attendance & payroll
+  // -------------------------------------------------------------------------
+  Stream<List<Employee>> watchEmployees({bool includeInactive = false}) {
+    final q = select(employees)
+      ..where((e) => includeInactive
+          ? const Constant(true)
+          : e.isActive.equals(true))
+      ..orderBy([(e) => OrderingTerm.asc(e.name)]);
+    return q.watch();
+  }
+
+  Future<int> addEmployee({
+    required String name,
+    String? jobTitle,
+    String? phone,
+    required int monthlySalaryMinor,
+  }) {
+    return transaction(() async {
+      final id = await into(employees).insert(EmployeesCompanion.insert(
+        name: name,
+        jobTitle: Value(jobTitle),
+        phone: Value(phone),
+        monthlySalaryMinor: Value(monthlySalaryMinor),
+      ));
+      await audit('employee.create', 'employee', id, detail: name);
+      return id;
+    });
+  }
+
+  Future<void> updateEmployee({
+    required int id,
+    required String name,
+    String? jobTitle,
+    String? phone,
+    required int monthlySalaryMinor,
+    required bool isActive,
+  }) {
+    return transaction(() async {
+      await (update(employees)..where((e) => e.id.equals(id))).write(
+        EmployeesCompanion(
+          name: Value(name),
+          jobTitle: Value(jobTitle),
+          phone: Value(phone),
+          monthlySalaryMinor: Value(monthlySalaryMinor),
+          isActive: Value(isActive),
+        ),
+      );
+      await audit('employee.update', 'employee', id, detail: name);
+    });
+  }
+
+  Stream<List<AttendanceData>> watchAttendanceForDate(String dateKey) {
+    return (select(attendance)..where((a) => a.date.equals(dateKey))).watch();
+  }
+
+  Stream<List<AttendanceData>> watchAttendanceForMonth(String monthKey) {
+    return (select(attendance)
+          ..where((a) => a.date.like('$monthKey-%'))
+          ..orderBy([(a) => OrderingTerm.desc(a.date)]))
+        .watch();
+  }
+
+  Future<void> markAttendance({
+    required int employeeId,
+    required String date,
+    required AttendanceStatus status,
+    String? note,
+  }) {
+    return transaction(() async {
+      await into(attendance).insert(
+        AttendanceCompanion.insert(
+          employeeId: employeeId,
+          date: date,
+          status: status,
+          note: Value(note),
+        ),
+        onConflict: DoUpdate(
+          (_) => AttendanceCompanion(
+            status: Value(status),
+            note: Value(note),
+          ),
+          target: [attendance.employeeId, attendance.date],
+        ),
+      );
+      await audit('attendance.mark', 'employee', employeeId,
+          detail: '$date:${status.name}');
+    });
+  }
+
+  Stream<List<PayrollRun>> watchPayrollForMonth(String monthKey) {
+    return (select(payrollRuns)..where((p) => p.month.equals(monthKey)))
+        .watch();
+  }
+
+  /// Runs payroll for [monthKey] in ONE transaction, creating payroll rows
+  /// and one "Salaries" expense. Rejects running the same month twice.
+  Future<void> runPayroll({
+    required String monthKey,
+    required List<PayrollPreviewLine> lines,
+  }) {
+    assert(lines.isNotEmpty);
+    return transaction(() async {
+      final existing = await (select(payrollRuns)
+            ..where((p) => p.month.equals(monthKey))
+            ..limit(1))
+          .get();
+      if (existing.isNotEmpty) {
+        throw PayrollAlreadyRunException(monthKey);
+      }
+
+      var totalNet = 0;
+      for (final line in lines) {
+        totalNet += line.netMinor;
+        await into(payrollRuns).insert(PayrollRunsCompanion.insert(
+          month: monthKey,
+          employeeId: line.employee.id,
+          baseMinor: line.baseMinor,
+          deductionsMinor: Value(line.totalDeductionsMinor),
+          bonusMinor: Value(line.bonusMinor),
+          netMinor: line.netMinor,
+        ));
+      }
+
+      if (totalNet > 0) {
+        await into(expenses).insert(ExpensesCompanion.insert(
+          category: 'Salaries',
+          amountMinor: totalNet,
+          paidTo: Value('Payroll $monthKey'),
+          note: Value('Staff salaries (${lines.length} employees)'),
+        ));
+      }
+
+      await audit('payroll.run', 'payroll', null,
+          detail: '$monthKey:$totalNet');
     });
   }
 }
