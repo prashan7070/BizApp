@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
 class NavDestination {
-  const NavDestination(this.icon, this.label);
+  const NavDestination(this.icon, this.label, {this.activeIcon});
   final IconData icon;
+  final IconData? activeIcon;
   final String label;
 }
 
@@ -90,7 +91,9 @@ class _Item extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              destination.icon,
+              selected
+                  ? (destination.activeIcon ?? destination.icon)
+                  : destination.icon,
               size: 24,
               color: selected ? Colors.white : Colors.white54,
             ),

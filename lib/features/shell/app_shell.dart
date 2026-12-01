@@ -10,10 +10,13 @@ class AppShell extends StatelessWidget {
   final StatefulNavigationShell shell;
 
   static const _destinations = [
-    NavDestination(Icons.home_rounded, 'Home'),
-    NavDestination(Icons.people_alt_rounded, 'Customers'),
-    NavDestination(Icons.bar_chart_rounded, 'Analytics'),
-    NavDestination(Icons.grid_view_rounded, 'More'),
+    NavDestination(Icons.home_outlined, 'Home', activeIcon: Icons.home_rounded),
+    NavDestination(Icons.people_outline_rounded, 'Customers',
+        activeIcon: Icons.people_alt_rounded),
+    NavDestination(Icons.bar_chart_outlined, 'Analytics',
+        activeIcon: Icons.bar_chart_rounded),
+    NavDestination(Icons.grid_view_outlined, 'More',
+        activeIcon: Icons.grid_view_rounded),
   ];
 
   @override
