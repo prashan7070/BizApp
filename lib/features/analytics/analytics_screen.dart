@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
@@ -38,6 +39,31 @@ class AnalyticsScreen extends ConsumerWidget {
                 period: period,
                 onPeriod: (i) =>
                     ref.read(periodProvider.notifier).state = Period.values[i],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: TileCard(
+              onTap: () => context.push('/profit-loss'),
+              child: const Row(
+                children: [
+                  Icon(Icons.assessment_rounded, size: 22),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Profit & loss',
+                            style: TextStyle(fontWeight: FontWeight.w600)),
+                        Text('Revenue, cost of goods & net margin',
+                            style: TextStyle(
+                                fontSize: 12, color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                ],
               ),
             ),
           ),

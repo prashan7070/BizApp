@@ -8,6 +8,8 @@ import 'core/theme/app_theme.dart';
 import 'features/analytics/analytics_screen.dart';
 import 'features/auth/lock_screen.dart';
 import 'features/customers/customers_screen.dart';
+import 'features/finance/expenses_screen.dart';
+import 'features/finance/profit_loss_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/inventory/inventory_screen.dart';
 import 'features/more/more_screen.dart';
@@ -62,6 +64,8 @@ final _router = GoRouter(
       ),
     ),
     GoRoute(path: '/suppliers', builder: (_, __) => const SuppliersScreen()),
+    GoRoute(path: '/expenses', builder: (_, __) => const ExpensesScreen()),
+    GoRoute(path: '/profit-loss', builder: (_, __) => const ProfitLossScreen()),
     GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
     GoRoute(path: '/audit', builder: (_, __) => const AuditScreen()),
   ],

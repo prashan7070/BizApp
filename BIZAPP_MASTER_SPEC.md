@@ -166,7 +166,7 @@ Bottom tabs (floating nav bar): **Home · Customers · Analytics · More**.
 | 9 | Inventory | search · product tiles (SKU, price, margin, stock chip) · adjust-stock sheet · add-product sheet | built; add categories, batches, barcode |
 | 10 | Settings, Activity log | switch tiles | built |
 | 11 | Purchases | suppliers, purchase orders, receive stock, pay supplier | built |
-| 12 | Expenses | categories, add expense, monthly total chart | TO BUILD |
+| 12 | Expenses | categories, add expense, monthly total chart | built |
 | 13 | Team | staff list with performance %, attendance, payroll | TO BUILD |
 | 14 | Reports | P&L, sales by product/customer, stock valuation, aged receivables; export PDF/CSV | TO BUILD |
 
