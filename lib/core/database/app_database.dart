@@ -8,6 +8,7 @@ import 'package:sqlcipher_flutter_libs/sqlcipher_flutter_libs.dart';
 import 'package:sqlite3/open.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../../features/finance/finance_logic.dart';
 import '../../features/purchases/purchases_logic.dart';
 import 'tables.dart';
 
@@ -634,6 +635,111 @@ class AppDatabase extends _$AppDatabase {
       ));
       await audit('supplier.pay', 'supplier_payment', payId,
           detail: '$amountMinor');
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Expenses & profit/loss
+  // -------------------------------------------------------------------------
+  Stream<List<ExpenseCategory>> watchExpenseCategories() {
+    return (select(expenseCategories)
+          ..where((c) => c.isArchived.equals(false))
+          ..orderBy([(c) => OrderingTerm.asc(c.id)]))
+        .watch();
+  }
+
+  Stream<List<Expense>> watchExpensesForMonth(int year, int month) {
+    final start = DateTime(year, month);
+    final end = DateTime(year, month + 1);
+    return (select(expenses)
+          ..where((e) =>
+              e.spentAt.isBiggerOrEqualValue(start) &
+              e.spentAt.isSmallerThanValue(end))
+          ..orderBy([(e) => OrderingTerm.desc(e.spentAt)]))
+        .watch();
+  }
+
+  Stream<List<Expense>> watchExpensesSince(DateTime since) {
+    return (select(expenses)
+          ..where((e) => e.spentAt.isBiggerOrEqualValue(since))
+          ..orderBy([(e) => OrderingTerm.desc(e.spentAt)]))
+        .watch();
+  }
+
+  Future<int> addExpense({
+    required String category,
+    required int amountMinor,
+    String? paidTo,
+    String? note,
+    DateTime? spentAt,
+  }) {
+    if (amountMinor <= 0) {
+      throw ArgumentError.value(amountMinor, 'amountMinor', 'Must be > 0');
+    }
+    return transaction(() async {
+      final id = await into(expenses).insert(ExpensesCompanion.insert(
+        category: category,
+        amountMinor: amountMinor,
+        paidTo: Value(paidTo),
+        note: Value(note),
+        spentAt: spentAt != null ? Value(spentAt) : const Value.absent(),
+      ));
+      await audit('expense.create', 'expense', id,
+          detail: '$category:$amountMinor');
+      return id;
+    });
+  }
+
+  Future<void> updateExpense({
+    required int id,
+    required String category,
+    required int amountMinor,
+    String? paidTo,
+    String? note,
+    required DateTime spentAt,
+  }) {
+    if (amountMinor <= 0) {
+      throw ArgumentError.value(amountMinor, 'amountMinor', 'Must be > 0');
+    }
+    return transaction(() async {
+      await (update(expenses)..where((e) => e.id.equals(id))).write(
+        ExpensesCompanion(
+          category: Value(category),
+          amountMinor: Value(amountMinor),
+          paidTo: Value(paidTo),
+          note: Value(note),
+          spentAt: Value(spentAt),
+        ),
+      );
+      await audit('expense.update', 'expense', id,
+          detail: '$category:$amountMinor');
+    });
+  }
+
+  Future<void> deleteExpense(int id, {String? detail}) {
+    return transaction(() async {
+      await (delete(expenses)..where((e) => e.id.equals(id))).go();
+      await audit('expense.delete', 'expense', id, detail: detail);
+    });
+  }
+
+  Stream<List<SaleCostLine>> watchSaleCostLinesSince(DateTime since) {
+    final q = select(salesOrderItems).join([
+      innerJoin(salesOrders, salesOrders.id.equalsExp(salesOrderItems.orderId)),
+    ])
+      ..where(salesOrders.createdAt.isBiggerOrEqualValue(since));
+
+    return q.watch().map((rows) {
+      return rows.map((r) {
+        final order = r.readTable(salesOrders);
+        final item = r.readTable(salesOrderItems);
+        return SaleCostLine(
+          orderStatus: order.status,
+          createdAt: order.createdAt,
+          qty: item.qty,
+          unitCostMinor: item.unitCostMinor,
+        );
+      }).toList();
     });
   }
 }
