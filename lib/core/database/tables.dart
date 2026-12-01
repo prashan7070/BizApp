@@ -13,6 +13,8 @@ enum PaymentMethod { cash, card, bankTransfer, cheque, other }
 
 enum UserRole { owner, manager, cashier, accountant }
 
+enum AttendanceStatus { present, absent, leave, halfDay }
+
 // ---------------------------------------------------------------------------
 // People
 // ---------------------------------------------------------------------------
@@ -168,6 +170,38 @@ class Expenses extends Table {
   TextColumn get paidTo => text().nullable()();
   TextColumn get note => text().nullable()();
   DateTimeColumn get spentAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+// ---------------------------------------------------------------------------
+// Team (attendance & payroll)
+// ---------------------------------------------------------------------------
+class Attendance extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get employeeId => integer().references(Employees, #id)();
+  TextColumn get date => text()(); // YYYY-MM-DD
+  TextColumn get status => textEnum<AttendanceStatus>()();
+  TextColumn get note => text().nullable()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {employeeId, date},
+      ];
+}
+
+class PayrollRuns extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get month => text()(); // YYYY-MM
+  IntColumn get employeeId => integer().references(Employees, #id)();
+  IntColumn get baseMinor => integer()();
+  IntColumn get deductionsMinor => integer().withDefault(const Constant(0))();
+  IntColumn get bonusMinor => integer().withDefault(const Constant(0))();
+  IntColumn get netMinor => integer()();
+  DateTimeColumn get paidAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {month, employeeId},
+      ];
 }
 
 // ---------------------------------------------------------------------------
