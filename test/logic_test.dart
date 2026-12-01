@@ -1,7 +1,6 @@
 import 'package:bizapp/core/database/app_database.dart';
 import 'package:bizapp/core/database/tables.dart';
 import 'package:bizapp/core/utils/money.dart';
-import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
