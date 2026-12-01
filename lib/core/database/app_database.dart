@@ -8,6 +8,7 @@ import 'package:sqlcipher_flutter_libs/sqlcipher_flutter_libs.dart';
 import 'package:sqlite3/open.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../../features/purchases/purchases_logic.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -331,6 +332,281 @@ class AppDatabase extends _$AppDatabase {
       }
       await audit('sale.create', 'sales_order', orderId, detail: number);
       return orderId;
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Suppliers & purchasing
+  // -------------------------------------------------------------------------
+  Stream<List<Supplier>> watchSuppliers({String query = ''}) {
+    final trimmed = query.trim();
+    final q = select(suppliers)
+      ..where((s) {
+        final Expression<bool> match = trimmed.isEmpty
+            ? const Constant(true)
+            : (s.name.like('%$trimmed%') |
+                s.phone.like('%$trimmed%') |
+                s.email.like('%$trimmed%'));
+        return s.isArchived.equals(false) & match;
+      })
+      ..orderBy([(s) => OrderingTerm.asc(s.name)]);
+    return q.watch();
+  }
+
+  Stream<List<SupplierBalance>> watchSupplierBalances({String query = ''}) {
+    final trimmed = query.trim().toLowerCase();
+    return customSelect(
+      'SELECT s.id AS id, '
+      "COALESCE(SUM(CASE WHEN po.status != 'cancelled' "
+      'THEN po.total_minor - po.paid_minor ELSE 0 END), 0) AS due, '
+      'COUNT(po.id) AS orders '
+      'FROM suppliers s '
+      'LEFT JOIN purchase_orders po ON po.supplier_id = s.id '
+      'WHERE s.is_archived = 0 '
+      'GROUP BY s.id',
+      readsFrom: {suppliers, purchaseOrders},
+    ).watch().asyncMap((rows) async {
+      final all = await (select(suppliers)
+            ..where((s) => s.isArchived.equals(false))
+            ..orderBy([(s) => OrderingTerm.asc(s.name)]))
+          .get();
+      final byId = {for (final s in all) s.id: s};
+      final out = <SupplierBalance>[];
+      for (final r in rows) {
+        final s = byId[r.read<int>('id')];
+        if (s == null) continue;
+        if (trimmed.isNotEmpty) {
+          final hay =
+              '${s.name} ${s.phone ?? ''} ${s.email ?? ''}'.toLowerCase();
+          if (!hay.contains(trimmed)) continue;
+        }
+        out.add(SupplierBalance(
+          supplier: s,
+          dueMinor: r.read<int>('due'),
+          orderCount: r.read<int>('orders'),
+        ));
+      }
+      out.sort((a, b) => a.supplier.name
+          .toLowerCase()
+          .compareTo(b.supplier.name.toLowerCase()));
+      return out;
+    });
+  }
+
+  Future<int> addSupplier({
+    required String name,
+    String? phone,
+    String? email,
+    String? address,
+  }) {
+    return transaction(() async {
+      final id = await into(suppliers).insert(SuppliersCompanion.insert(
+        name: name,
+        phone: Value(phone),
+        email: Value(email),
+        address: Value(address),
+      ));
+      await audit('supplier.create', 'supplier', id, detail: name);
+      return id;
+    });
+  }
+
+  Future<void> updateSupplier({
+    required int id,
+    required String name,
+    String? phone,
+    String? email,
+    String? address,
+  }) {
+    return transaction(() async {
+      await (update(suppliers)..where((s) => s.id.equals(id))).write(
+        SuppliersCompanion(
+          name: Value(name),
+          phone: Value(phone),
+          email: Value(email),
+          address: Value(address),
+        ),
+      );
+      await audit('supplier.update', 'supplier', id, detail: name);
+    });
+  }
+
+  Stream<List<PurchaseOrderRow>> watchPurchaseOrders({
+    PurchaseStatus? status,
+    bool onlyUnpaid = false,
+  }) {
+    final q = select(purchaseOrders).join([
+      innerJoin(suppliers, suppliers.id.equalsExp(purchaseOrders.supplierId)),
+    ])
+      ..where(
+        onlyUnpaid
+            ? purchaseOrders.paidMinor.isSmallerThan(purchaseOrders.totalMinor) &
+                purchaseOrders.status.equalsValue(PurchaseStatus.cancelled).not()
+            : (status != null
+                ? purchaseOrders.status.equalsValue(status)
+                : const Constant(true)),
+      )
+      ..orderBy([OrderingTerm.desc(purchaseOrders.createdAt)]);
+
+    return q.watch().map((rows) => rows
+        .map((r) => PurchaseOrderRow(
+            r.readTable(purchaseOrders), r.readTable(suppliers)))
+        .toList());
+  }
+
+  Stream<PurchaseOrderDetail?> watchPurchaseOrderDetail(int orderId) {
+    final orderQuery = (select(purchaseOrders).join([
+      innerJoin(suppliers, suppliers.id.equalsExp(purchaseOrders.supplierId)),
+    ])..where(purchaseOrders.id.equals(orderId)))
+        .watchSingleOrNull();
+
+    return orderQuery.asyncMap((row) async {
+      if (row == null) return null;
+      final order = row.readTable(purchaseOrders);
+      final supplier = row.readTable(suppliers);
+
+      final itemRows = await (select(purchaseOrderItems).join([
+        innerJoin(products, products.id.equalsExp(purchaseOrderItems.productId)),
+      ])..where(purchaseOrderItems.orderId.equals(orderId)))
+          .get();
+
+      final items = itemRows
+          .map((r) => PurchaseOrderItemDetail(
+              r.readTable(purchaseOrderItems), r.readTable(products)))
+          .toList();
+
+      final payRows = await (select(supplierPayments)
+            ..where((p) => p.purchaseOrderId.equals(orderId))
+            ..orderBy([(p) => OrderingTerm.desc(p.paidAt)]))
+          .get();
+
+      return PurchaseOrderDetail(
+        order: order,
+        supplier: supplier,
+        items: items,
+        payments: payRows,
+      );
+    });
+  }
+
+  Future<int> createPurchaseOrder({
+    required int supplierId,
+    required List<PurchaseLine> lines,
+    PurchaseStatus status = PurchaseStatus.ordered,
+    DateTime? expectedDate,
+  }) {
+    assert(lines.isNotEmpty);
+    assert(status == PurchaseStatus.draft || status == PurchaseStatus.ordered);
+    return transaction(() async {
+      final total = calculatePurchaseTotalMinor(lines);
+      final number = await _nextNumber('PO', 'purchase_orders');
+      final orderId =
+          await into(purchaseOrders).insert(PurchaseOrdersCompanion.insert(
+        number: number,
+        supplierId: supplierId,
+        status: status,
+        totalMinor: total,
+        expectedDate: Value(expectedDate),
+      ));
+      for (final line in lines) {
+        await into(purchaseOrderItems).insert(PurchaseOrderItemsCompanion.insert(
+          orderId: orderId,
+          productId: line.product.id,
+          qty: line.qty,
+          unitCostMinor: line.unitCostMinor,
+        ));
+      }
+      await audit('purchase.create', 'purchase_order', orderId, detail: number);
+      return orderId;
+    });
+  }
+
+  /// Marks a purchase order received: increments stock, records stock_movements
+  /// with reason=purchase, updates product costMinor, and audits in ONE tx.
+  Future<void> receivePurchaseOrder(int orderId) {
+    return transaction(() async {
+      final order = await (select(purchaseOrders)
+            ..where((o) => o.id.equals(orderId)))
+          .getSingle();
+      if (order.status == PurchaseStatus.received) {
+        throw PurchaseAlreadyReceivedException(order.number);
+      }
+      if (order.status == PurchaseStatus.cancelled) {
+        throw StateError('Cancelled purchase order cannot be received.');
+      }
+
+      final items = await (select(purchaseOrderItems)
+            ..where((i) => i.orderId.equals(orderId)))
+          .get();
+
+      for (final item in items) {
+        await customUpdate(
+          'UPDATE products SET stock_qty = stock_qty + ?, cost_minor = ? '
+          'WHERE id = ?',
+          variables: [
+            Variable.withInt(item.qty),
+            Variable.withInt(item.unitCostMinor),
+            Variable.withInt(item.productId),
+          ],
+          updates: {products},
+        );
+        await into(stockMovements).insert(StockMovementsCompanion.insert(
+          productId: item.productId,
+          delta: item.qty,
+          reason: StockReason.purchase,
+          refId: Value(orderId),
+          note: Value(order.number),
+        ));
+      }
+
+      await (update(purchaseOrders)..where((o) => o.id.equals(orderId))).write(
+        const PurchaseOrdersCompanion(status: Value(PurchaseStatus.received)),
+      );
+      await audit('purchase.receive', 'purchase_order', orderId,
+          detail: order.number);
+    });
+  }
+
+  /// Records a supplier payment in ONE transaction and rejects overpayments.
+  Future<void> paySupplier({
+    required int supplierId,
+    int? purchaseOrderId,
+    required int amountMinor,
+    required PaymentMethod method,
+    String? note,
+  }) {
+    if (amountMinor <= 0) {
+      throw ArgumentError.value(amountMinor, 'amountMinor', 'Must be > 0');
+    }
+    return transaction(() async {
+      if (purchaseOrderId != null) {
+        final order = await (select(purchaseOrders)
+              ..where((o) => o.id.equals(purchaseOrderId)))
+            .getSingle();
+        if (order.status == PurchaseStatus.cancelled) {
+          throw StateError('Cannot pay a cancelled purchase order.');
+        }
+        final remaining = order.totalMinor - order.paidMinor;
+        if (amountMinor > remaining) {
+          throw OverpaymentException(remaining);
+        }
+        await (update(purchaseOrders)
+              ..where((o) => o.id.equals(purchaseOrderId)))
+            .write(PurchaseOrdersCompanion(
+          paidMinor: Value(order.paidMinor + amountMinor),
+        ));
+      }
+
+      final payId =
+          await into(supplierPayments).insert(SupplierPaymentsCompanion.insert(
+        supplierId: supplierId,
+        purchaseOrderId: Value(purchaseOrderId),
+        amountMinor: amountMinor,
+        method: method,
+        note: Value(note),
+      ));
+      await audit('supplier.pay', 'supplier_payment', payId,
+          detail: '$amountMinor');
     });
   }
 }
