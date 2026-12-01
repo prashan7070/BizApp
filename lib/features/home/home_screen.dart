@@ -166,6 +166,29 @@ class HomeScreen extends ConsumerWidget {
                                       ? AppColors.negative
                                       : AppColors.warning,
                                 ),
+                                const SizedBox(width: 8),
+                                TextButton(
+                                  onPressed: () => context
+                                      .push('/purchases/new?productId=${p.id}'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.ink,
+                                    backgroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 6),
+                                    minimumSize: const Size(48, 32),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.padded,
+                                    shape: const StadiumBorder(
+                                      side: BorderSide(color: AppColors.line),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Reorder',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600),
+                                  ),
+                                ),
                               ],
                             ),
                           ),

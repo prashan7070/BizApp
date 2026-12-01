@@ -11,6 +11,10 @@ import 'features/customers/customers_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/inventory/inventory_screen.dart';
 import 'features/more/more_screen.dart';
+import 'features/purchases/new_purchase_screen.dart';
+import 'features/purchases/purchase_detail_screen.dart';
+import 'features/purchases/purchase_orders_screen.dart';
+import 'features/purchases/suppliers_screen.dart';
 import 'features/sales/new_sale_screen.dart';
 import 'features/sales/sales_screen.dart';
 import 'features/settings/audit_screen.dart';
@@ -42,6 +46,22 @@ final _router = GoRouter(
     GoRoute(path: '/sales', builder: (_, __) => const SalesScreen()),
     GoRoute(path: '/sales/new', builder: (_, __) => const NewSaleScreen()),
     GoRoute(path: '/inventory', builder: (_, __) => const InventoryScreen()),
+    GoRoute(
+        path: '/purchases', builder: (_, __) => const PurchaseOrdersScreen()),
+    GoRoute(
+      path: '/purchases/new',
+      builder: (_, state) => NewPurchaseScreen(
+        initialProductId:
+            int.tryParse(state.uri.queryParameters['productId'] ?? ''),
+      ),
+    ),
+    GoRoute(
+      path: '/purchases/:id',
+      builder: (_, state) => PurchaseDetailScreen(
+        orderId: int.parse(state.pathParameters['id']!),
+      ),
+    ),
+    GoRoute(path: '/suppliers', builder: (_, __) => const SuppliersScreen()),
     GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
     GoRoute(path: '/audit', builder: (_, __) => const AuditScreen()),
   ],

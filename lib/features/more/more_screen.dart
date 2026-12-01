@@ -15,7 +15,8 @@ class _Entry {
 const _entries = [
   _Entry(Icons.receipt_long_rounded, 'Sales', 'Invoices & payments', '/sales'),
   _Entry(Icons.inventory_2_rounded, 'Inventory', 'Products & stock', '/inventory'),
-  _Entry(Icons.local_shipping_rounded, 'Purchases', 'Suppliers & orders'),
+  _Entry(Icons.local_shipping_rounded, 'Purchases', 'Suppliers & orders',
+      '/purchases'),
   _Entry(Icons.account_balance_wallet_rounded, 'Expenses', 'Bills & costs'),
   _Entry(Icons.badge_rounded, 'Team', 'Staff & payroll'),
   _Entry(Icons.picture_as_pdf_rounded, 'Reports', 'Profit & tax PDFs'),
