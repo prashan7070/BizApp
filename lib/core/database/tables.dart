@@ -155,6 +155,12 @@ class SupplierPayments extends Table {
   TextColumn get note => text().nullable()();
 }
 
+class ExpenseCategories extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 80).unique()();
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+}
+
 class Expenses extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get category => text()();

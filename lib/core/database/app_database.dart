@@ -57,6 +57,7 @@ class CustomerBalance {
   PurchaseOrders,
   PurchaseOrderItems,
   SupplierPayments,
+  ExpenseCategories,
   Expenses,
   AuditLogs,
 ])
@@ -69,22 +70,48 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async => m.createAll(),
+        onCreate: (m) async {
+          await m.createAll();
+          await _seedDefaultExpenseCategories();
+        },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
             await m.addColumn(purchaseOrders, purchaseOrders.paidMinor);
             await m.createTable(supplierPayments);
             await m.createIndex(idxPurchaseSupplier);
           }
+          if (from < 3) {
+            await m.createTable(expenseCategories);
+            await _seedDefaultExpenseCategories();
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
         },
       );
+
+  static const defaultExpenseCategories = [
+    'Rent',
+    'Salaries',
+    'Utilities',
+    'Transport',
+    'Marketing',
+    'Maintenance',
+    'Other',
+  ];
+
+  Future<void> _seedDefaultExpenseCategories() async {
+    for (final name in defaultExpenseCategories) {
+      await into(expenseCategories).insert(
+        ExpenseCategoriesCompanion.insert(name: name),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+  }
 
   // -------------------------------------------------------------------------
   // Audit
