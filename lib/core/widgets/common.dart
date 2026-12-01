@@ -153,7 +153,7 @@ class ScreenHeader extends StatelessWidget {
               onPressed: () => context.pop(),
             )
           else
-            const SizedBox(width: 48),
+            const SizedBox(width: 48, height: 48),
           Expanded(
             child: Text(
               title,
@@ -162,7 +162,7 @@ class ScreenHeader extends StatelessWidget {
                   const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             ),
           ),
-          trailing ?? const SizedBox(width: 48),
+          trailing ?? const SizedBox(width: 48, height: 48),
         ],
       ),
     );

@@ -30,16 +30,13 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 120),
+      child: Column(
         children: [
           const ScreenHeader(title: 'Modules'),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          Expanded(
             child: GridView.count(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
               crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
               childAspectRatio: 1.15,
@@ -49,7 +46,9 @@ class MoreScreen extends StatelessWidget {
                     entry: e,
                     onTap: e.route == null
                         ? () => ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('${e.title} is coming in the next release.')))
+                            SnackBar(
+                                content: Text(
+                                    '${e.title} is coming in the next release.')))
                         : () => context.push(e.route!),
                   ),
               ],
