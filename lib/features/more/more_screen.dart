@@ -21,7 +21,7 @@ const _entries = [
       '/expenses'),
   _Entry(Icons.assessment_rounded, 'Profit & loss', 'Margins & net profit',
       '/profit-loss'),
-  _Entry(Icons.badge_rounded, 'Team', 'Staff & payroll'),
+  _Entry(Icons.badge_rounded, 'Team', 'Staff & payroll', '/team'),
   _Entry(Icons.picture_as_pdf_rounded, 'Reports', 'Profit & tax PDFs'),
   _Entry(Icons.history_rounded, 'Activity log', 'Who did what', '/audit'),
   _Entry(Icons.settings_rounded, 'Settings', 'Security & backup', '/settings'),

@@ -22,6 +22,9 @@ import 'features/sales/sales_screen.dart';
 import 'features/settings/audit_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/shell/app_shell.dart';
+import 'features/team/attendance_screen.dart';
+import 'features/team/payroll_screen.dart';
+import 'features/team/team_screen.dart';
 
 final _router = GoRouter(
   initialLocation: '/home',
@@ -66,6 +69,11 @@ final _router = GoRouter(
     GoRoute(path: '/suppliers', builder: (_, __) => const SuppliersScreen()),
     GoRoute(path: '/expenses', builder: (_, __) => const ExpensesScreen()),
     GoRoute(path: '/profit-loss', builder: (_, __) => const ProfitLossScreen()),
+    GoRoute(path: '/team', builder: (_, __) => const TeamScreen()),
+    GoRoute(
+        path: '/team/attendance',
+        builder: (_, __) => const AttendanceScreen()),
+    GoRoute(path: '/team/payroll', builder: (_, __) => const PayrollScreen()),
     GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
     GoRoute(path: '/audit', builder: (_, __) => const AuditScreen()),
   ],
