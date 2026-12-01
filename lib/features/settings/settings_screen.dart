@@ -27,10 +27,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final s = ref.read(securityServiceProvider);
     final available = await s.canUseBiometrics();
     final on = await s.isBiometricEnabled();
-    if (mounted) setState(() {
-      _bioAvailable = available;
-      _bioOn = on;
-    });
+    if (mounted) {
+      setState(() {
+        _bioAvailable = available;
+        _bioOn = on;
+      });
+    }
   }
 
   Future<void> _toggleBio(bool value) async {
