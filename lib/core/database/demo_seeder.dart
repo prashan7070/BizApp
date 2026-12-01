@@ -123,5 +123,102 @@ class DemoSeeder {
         }
       }
     }
+
+    // Seed suppliers and sample purchase orders for Stage B screens.
+    final supplierData = [
+      ('Lanka Agro Wholesale', '+94 11 267 8890', 'orders@lankaagro.lk'),
+      ('Colombo Packaging', '+94 11 450 2211', 'sales@colombopack.lk'),
+      ('Ceylon Spice Mills', '+94 81 244 7788', 'hello@ceylonspices.lk'),
+      ('Metro Distributors', '+94 77 900 1122', null),
+    ];
+    final supplierIds = <int>[];
+    for (final s in supplierData) {
+      supplierIds.add(await db.into(db.suppliers).insert(
+            SuppliersCompanion.insert(
+              name: s.$1,
+              phone: Value(s.$2),
+              email: Value(s.$3),
+            ),
+          ));
+    }
+
+    // PO-00001: Ordered (waiting for delivery)
+    final po1Total = allProducts[1].costMinor * 20 + allProducts[3].costMinor * 15;
+    final po1Id = await db.into(db.purchaseOrders).insert(
+          PurchaseOrdersCompanion.insert(
+            number: 'PO-00001',
+            supplierId: supplierIds[0],
+            status: PurchaseStatus.ordered,
+            totalMinor: po1Total,
+            expectedDate: Value(now.add(const Duration(days: 3))),
+            createdAt: Value(now.subtract(const Duration(days: 1))),
+          ),
+        );
+    await db.into(db.purchaseOrderItems).insert(PurchaseOrderItemsCompanion.insert(
+          orderId: po1Id,
+          productId: allProducts[1].id,
+          qty: 20,
+          unitCostMinor: allProducts[1].costMinor,
+        ));
+    await db.into(db.purchaseOrderItems).insert(PurchaseOrderItemsCompanion.insert(
+          orderId: po1Id,
+          productId: allProducts[3].id,
+          qty: 15,
+          unitCostMinor: allProducts[3].costMinor,
+        ));
+
+    // PO-00002: Received & partially paid
+    final po2Total = allProducts[0].costMinor * 10;
+    final po2Paid = po2Total ~/ 2;
+    final po2Id = await db.into(db.purchaseOrders).insert(
+          PurchaseOrdersCompanion.insert(
+            number: 'PO-00002',
+            supplierId: supplierIds[1],
+            status: PurchaseStatus.received,
+            totalMinor: po2Total,
+            paidMinor: Value(po2Paid),
+            createdAt: Value(now.subtract(const Duration(days: 5))),
+          ),
+        );
+    await db.into(db.purchaseOrderItems).insert(PurchaseOrderItemsCompanion.insert(
+          orderId: po2Id,
+          productId: allProducts[0].id,
+          qty: 10,
+          unitCostMinor: allProducts[0].costMinor,
+        ));
+    await db.into(db.supplierPayments).insert(SupplierPaymentsCompanion.insert(
+          supplierId: supplierIds[1],
+          purchaseOrderId: Value(po2Id),
+          amountMinor: po2Paid,
+          method: PaymentMethod.bankTransfer,
+          paidAt: Value(now.subtract(const Duration(days: 4))),
+          note: const Value('Advance payment'),
+        ));
+
+    // PO-00003: Received & paid in full
+    final po3Total = allProducts[4].costMinor * 25;
+    final po3Id = await db.into(db.purchaseOrders).insert(
+          PurchaseOrdersCompanion.insert(
+            number: 'PO-00003',
+            supplierId: supplierIds[2],
+            status: PurchaseStatus.received,
+            totalMinor: po3Total,
+            paidMinor: Value(po3Total),
+            createdAt: Value(now.subtract(const Duration(days: 12))),
+          ),
+        );
+    await db.into(db.purchaseOrderItems).insert(PurchaseOrderItemsCompanion.insert(
+          orderId: po3Id,
+          productId: allProducts[4].id,
+          qty: 25,
+          unitCostMinor: allProducts[4].costMinor,
+        ));
+    await db.into(db.supplierPayments).insert(SupplierPaymentsCompanion.insert(
+          supplierId: supplierIds[2],
+          purchaseOrderId: Value(po3Id),
+          amountMinor: po3Total,
+          method: PaymentMethod.cash,
+          paidAt: Value(now.subtract(const Duration(days: 12))),
+        ));
   }
 }
