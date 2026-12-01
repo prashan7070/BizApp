@@ -76,7 +76,11 @@ class InventoryScreen extends ConsumerWidget {
 
 Future<void> _sheet(BuildContext context, Widget child) =>
     showModalBottomSheet<void>(
-        context: context, isScrollControlled: true, builder: (_) => child);
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => child,
+    );
 
 class _ProductTile extends StatelessWidget {
   const _ProductTile({required this.product, required this.onTap});
@@ -159,47 +163,52 @@ class _AdjustSheetState extends ConsumerState<_AdjustSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final bottom = MediaQuery.viewPaddingOf(context).bottom +
+        MediaQuery.viewInsetsOf(context).bottom +
+        20;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-          20, 0, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(widget.product.name,
-              style:
-                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-          Text('Currently ${widget.product.stockQty} ${widget.product.unit}',
-              style: const TextStyle(color: AppColors.muted)),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _qty,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-                labelText: 'Quantity', errorText: _error),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _note,
-            decoration:
-                const InputDecoration(labelText: 'Reason (optional)'),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                    onPressed: () => _apply(-1),
-                    child: const Text('Remove stock')),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                    onPressed: () => _apply(1), child: const Text('Add stock')),
-              ),
-            ],
-          ),
-        ],
+      padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.product.name,
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+            Text('Currently ${widget.product.stockQty} ${widget.product.unit}',
+                style: const TextStyle(color: AppColors.muted)),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _qty,
+              keyboardType: TextInputType.number,
+              decoration:
+                  InputDecoration(labelText: 'Quantity', errorText: _error),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _note,
+              decoration:
+                  const InputDecoration(labelText: 'Reason (optional)'),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                      onPressed: () => _apply(-1),
+                      child: const Text('Remove stock')),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                      onPressed: () => _apply(1),
+                      child: const Text('Add stock')),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -264,9 +273,11 @@ class _AddProductSheetState extends ConsumerState<_AddProductSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final bottom = MediaQuery.viewPaddingOf(context).bottom +
+        MediaQuery.viewInsetsOf(context).bottom +
+        20;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-          20, 0, 20, MediaQuery.of(context).viewInsets.bottom + 20),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
       child: SingleChildScrollView(
         child: Form(
           key: _form,
