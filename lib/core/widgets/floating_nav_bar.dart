@@ -34,9 +34,9 @@ class FloatingNavBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(34),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.18),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -84,7 +84,9 @@ class _Item extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: selected ? Colors.white12 : Colors.transparent,
+              color: selected
+                  ? Colors.white.withValues(alpha: 0.18)
+                  : Colors.transparent,
               shape: BoxShape.circle,
             ),
             child: Icon(
