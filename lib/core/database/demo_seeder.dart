@@ -220,5 +220,26 @@ class DemoSeeder {
           method: PaymentMethod.cash,
           paidAt: Value(now.subtract(const Duration(days: 12))),
         ));
+
+    // Seed sample expenses across recent days for Expenses & P&L screens.
+    final expenseRows = [
+      ('Rent', 4500000, 'Colombo Properties', 'Monthly shop rent', 0),
+      ('Utilities', 680000, 'CEB', 'Electricity bill', 1),
+      ('Transport', 320000, 'City Courier', 'Delivery van fuel', 2),
+      ('Marketing', 250000, 'Social Ads', 'Promo campaign', 4),
+      ('Maintenance', 190000, 'CoolTech', 'Fridge servicing', 6),
+      ('Salaries', 8500000, 'Staff Payroll', 'Monthly wages', 15),
+    ];
+    for (final e in expenseRows) {
+      await db.into(db.expenses).insert(
+            ExpensesCompanion.insert(
+              category: e.$1,
+              amountMinor: e.$2,
+              paidTo: Value(e.$3),
+              note: Value(e.$4),
+              spentAt: Value(now.subtract(Duration(days: e.$5))),
+            ),
+          );
+    }
   }
 }
