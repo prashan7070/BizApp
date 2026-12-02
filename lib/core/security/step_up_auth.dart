@@ -41,6 +41,7 @@ Future<bool> requireAuth(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      useRootNavigator: true,
       builder: (_) => _StepUpPinSheet(reason: reason),
     );
     return ok == true;

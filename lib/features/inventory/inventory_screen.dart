@@ -81,6 +81,7 @@ Future<void> _sheet(BuildContext context, Widget child) =>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      useRootNavigator: true,
       builder: (_) => child,
     );
 

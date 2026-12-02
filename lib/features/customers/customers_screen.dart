@@ -105,6 +105,7 @@ Future<void> showAddCustomerSheet(BuildContext context, WidgetRef ref) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    useRootNavigator: true,
     builder: (_) => const _AddCustomerSheet(),
   );
 }
