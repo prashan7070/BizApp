@@ -231,4 +231,26 @@ void main() {
     expect(await db.select(db.customers).get(), isEmpty);
     expect(container.read(lockProvider), LockStatus.needsOnboarding);
   });
+
+  test('logoutSession preserves old PIN and allows creating a new account PIN',
+      () async {
+    final store = _MemStore();
+    final sec = SecurityService(storage: store);
+    await sec.setOnboardingDone();
+    await sec.setPin('112233');
+    await SecurityService.setActiveAccount('default', label: 'Shop A');
+
+    await sec.logoutSession(label: 'Shop A');
+    expect(await SecurityService.isLoggedOut(), isTrue);
+    expect(await sec.isOnboardingDone(), isFalse);
+
+    final accounts = await SecurityService.listSavedAccounts();
+    expect(accounts.map((a) => a.id), contains('default'));
+
+    // New account gets a separate PIN without overwriting Shop A's PIN.
+    final newSec = sec.scoped('acc_2');
+    await newSec.setPin('445566');
+    expect((await newSec.verifyPin('445566')).ok, isTrue);
+    expect((await sec.scoped('default').verifyPin('112233')).ok, isTrue);
+  });
 }

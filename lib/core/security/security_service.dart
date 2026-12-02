@@ -70,11 +70,18 @@ class BiometricDescriptor {
 ///  * brute-force lockout with growing delays
 ///  * Class-3 strong biometric unlock + enrollment invalidation check
 ///  * configurable auto-lock & FLAG_SECURE control
+class SavedAccount {
+  const SavedAccount({required this.id, required this.label});
+  final String id;
+  final String label;
+}
+
 class SecurityService {
   SecurityService({
     FlutterSecureStorage? storage,
     LocalAuthentication? auth,
     MethodChannel? channel,
+    this.accountId = 'default',
   })  : _store = storage ??
             const FlutterSecureStorage(
               aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -88,6 +95,17 @@ class SecurityService {
   final FlutterSecureStorage _store;
   final LocalAuthentication _auth;
   final MethodChannel _channel;
+  final String accountId;
+
+  String _k(String base) =>
+      accountId == 'default' ? base : '${accountId}_$base';
+
+  SecurityService scoped(String newAccountId) => SecurityService(
+        storage: _store,
+        auth: _auth,
+        channel: _channel,
+        accountId: newAccountId,
+      );
 
   static const _kDbKey = 'db_key_v1';
   static const _kPinHash = 'pin_hash_v1';
@@ -97,6 +115,9 @@ class SecurityService {
   static const _kBio = 'bio_enabled_v1';
   static const _kAutoLock = 'auto_lock_v1';
   static const _kOnboardingDone = 'onboarding_done_v1';
+  static const _kActiveAccount = 'active_account_v1';
+  static const _kLoggedOut = 'logged_out_v1';
+  static const _kAccounts = 'saved_accounts_v1';
 
   static const maxFreeAttempts = 5;
   bool _promptInFlight = false;
@@ -107,14 +128,73 @@ class SecurityService {
     bits: 256,
   );
 
+  // --- multi-account session helpers (non-sensitive IDs/labels only) --------
+  static Future<String> getActiveAccountId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_kActiveAccount) ?? 'default';
+  }
+
+  static Future<bool> isLoggedOut() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_kLoggedOut) ?? false;
+  }
+
+  static Future<void> setActiveAccount(String id, {String? label}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kActiveAccount, id);
+    await prefs.setBool(_kLoggedOut, false);
+    if (label != null && label.trim().isNotEmpty) {
+      await registerAccount(id, label.trim());
+    }
+  }
+
+  static Future<void> registerAccount(String id, String label) async {
+    final prefs = await SharedPreferences.getInstance();
+    final list = prefs.getStringList(_kAccounts) ?? <String>[];
+    final cleanLabel = label.replaceAll('|', ' ').trim();
+    final updated = <String>[
+      for (final item in list)
+        if (!item.startsWith('$id|')) item,
+      '$id|${cleanLabel.isEmpty ? 'Account' : cleanLabel}',
+    ];
+    await prefs.setStringList(_kAccounts, updated);
+  }
+
+  static Future<List<SavedAccount>> listSavedAccounts() async {
+    final prefs = await SharedPreferences.getInstance();
+    final list = prefs.getStringList(_kAccounts) ?? const <String>[];
+    final out = <SavedAccount>[];
+    for (final raw in list) {
+      final sep = raw.indexOf('|');
+      if (sep <= 0) continue;
+      out.add(SavedAccount(
+        id: raw.substring(0, sep),
+        label: raw.substring(sep + 1),
+      ));
+    }
+    return out;
+  }
+
+  Future<void> logoutSession({String? label}) async {
+    final existing = await listSavedAccounts();
+    final fallbackLabel = 'Account ${existing.length + 1}';
+    await registerAccount(
+      accountId,
+      (label != null && label.trim().isNotEmpty) ? label.trim() : fallbackLabel,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kLoggedOut, true);
+    await prefs.remove(_kOnboardingDone);
+  }
+
   // --- database key --------------------------------------------------------
   Future<String> getOrCreateDbKey() async {
-    var key = await _store.read(key: _kDbKey);
+    var key = await _store.read(key: _k(_kDbKey));
     if (key == null) {
       key = _randomBytes(32)
           .map((b) => b.toRadixString(16).padLeft(2, '0'))
           .join();
-      await _store.write(key: _kDbKey, value: key);
+      await _store.write(key: _k(_kDbKey), value: key);
     }
     return key;
   }
@@ -138,27 +218,28 @@ class SecurityService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kOnboardingDone);
     await _store.delete(key: _kOnboardingDone);
-    await _store.delete(key: _kPinHash);
-    await _store.delete(key: _kPinSalt);
-    await _store.delete(key: _kFails);
-    await _store.delete(key: _kLockUntil);
-    await _store.delete(key: _kBio);
-    await _store.delete(key: _kAutoLock);
+    await _store.delete(key: _k(_kPinHash));
+    await _store.delete(key: _k(_kPinSalt));
+    await _store.delete(key: _k(_kFails));
+    await _store.delete(key: _k(_kLockUntil));
+    await _store.delete(key: _k(_kBio));
+    await _store.delete(key: _k(_kAutoLock));
   }
 
   // --- PIN -----------------------------------------------------------------
-  Future<bool> hasPin() async => (await _store.read(key: _kPinHash)) != null;
+  Future<bool> hasPin() async =>
+      (await _store.read(key: _k(_kPinHash))) != null;
 
   Future<void> setPin(String pin) async {
     final salt = _randomBytes(16);
     final hash = await _derive(pin, salt);
-    await _store.write(key: _kPinSalt, value: base64Encode(salt));
-    await _store.write(key: _kPinHash, value: base64Encode(hash));
+    await _store.write(key: _k(_kPinSalt), value: base64Encode(salt));
+    await _store.write(key: _k(_kPinHash), value: base64Encode(hash));
     await _resetFails();
   }
 
   Future<PinCheck> verifyPin(String pin) async {
-    final lockUntilRaw = await _store.read(key: _kLockUntil);
+    final lockUntilRaw = await _store.read(key: _k(_kLockUntil));
     if (lockUntilRaw != null) {
       final until = DateTime.fromMillisecondsSinceEpoch(int.parse(lockUntilRaw));
       final remaining = until.difference(DateTime.now());
@@ -167,8 +248,8 @@ class SecurityService {
       }
     }
 
-    final saltRaw = await _store.read(key: _kPinSalt);
-    final hashRaw = await _store.read(key: _kPinHash);
+    final saltRaw = await _store.read(key: _k(_kPinSalt));
+    final hashRaw = await _store.read(key: _k(_kPinHash));
     if (saltRaw == null || hashRaw == null) return const PinCheck(ok: false);
 
     final candidate = await _derive(pin, base64Decode(saltRaw));
@@ -178,14 +259,14 @@ class SecurityService {
     }
 
     final fails =
-        (int.tryParse(await _store.read(key: _kFails) ?? '0') ?? 0) + 1;
-    await _store.write(key: _kFails, value: '$fails');
+        (int.tryParse(await _store.read(key: _k(_kFails)) ?? '0') ?? 0) + 1;
+    await _store.write(key: _k(_kFails), value: '$fails');
     if (fails >= maxFreeAttempts) {
       // 30s, 60s, 120s ... capped at 15 minutes.
       final secs = min(900, 30 * pow(2, fails - maxFreeAttempts).toInt());
       final until = DateTime.now().add(Duration(seconds: secs));
       await _store.write(
-          key: _kLockUntil, value: '${until.millisecondsSinceEpoch}');
+          key: _k(_kLockUntil), value: '${until.millisecondsSinceEpoch}');
       return PinCheck(ok: false, lockedFor: Duration(seconds: secs));
     }
     return PinCheck(ok: false, attemptsLeft: maxFreeAttempts - fails);
@@ -193,7 +274,7 @@ class SecurityService {
 
   // --- auto-lock -----------------------------------------------------------
   Future<AutoLockDelay> getAutoLockDelay() async {
-    final raw = await _store.read(key: _kAutoLock);
+    final raw = await _store.read(key: _k(_kAutoLock));
     return AutoLockDelay.values
             .where((d) => d.name == raw)
             .firstOrNull ??
@@ -201,7 +282,7 @@ class SecurityService {
   }
 
   Future<void> setAutoLockDelay(AutoLockDelay delay) =>
-      _store.write(key: _kAutoLock, value: delay.name);
+      _store.write(key: _k(_kAutoLock), value: delay.name);
 
   static bool shouldAutoLock({
     required DateTime? pausedAt,
@@ -298,10 +379,10 @@ class SecurityService {
   }
 
   Future<bool> isBiometricEnabled() async =>
-      (await _store.read(key: _kBio)) == '1';
+      (await _store.read(key: _k(_kBio))) == '1';
 
   Future<void> setBiometricEnabled(bool value) async {
-    await _store.write(key: _kBio, value: value ? '1' : '0');
+    await _store.write(key: _k(_kBio), value: value ? '1' : '0');
     if (value) {
       await _invokeSafe<bool>('createBiometricKey');
     } else {
@@ -388,8 +469,8 @@ class SecurityService {
 
   // --- helpers -------------------------------------------------------------
   Future<void> _resetFails() async {
-    await _store.delete(key: _kFails);
-    await _store.delete(key: _kLockUntil);
+    await _store.delete(key: _k(_kFails));
+    await _store.delete(key: _k(_kLockUntil));
   }
 
   Future<List<int>> _derive(String pin, List<int> salt) async {

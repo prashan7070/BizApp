@@ -8,7 +8,6 @@ import '../../core/security/lock_controller.dart';
 import '../../core/security/security_service.dart';
 import '../../core/security/step_up_auth.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
 
@@ -113,10 +112,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Log out & start fresh?'),
+        title: const Text('Log out?'),
         content: const Text(
-          'This will clear your PIN, fingerprint lock, and local business data '
-          'on this phone so you can set up a new account from scratch.',
+          'Your current account and data stay safely saved on this phone. '
+          'You can create a new account or sign back in anytime with your PIN.',
         ),
         actions: [
           TextButton(
@@ -126,7 +125,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.negative,
+              backgroundColor: AppColors.ink,
               foregroundColor: Colors.white,
             ),
             child: const Text('Log out'),
@@ -136,9 +135,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    await ref.read(securityServiceProvider).resetForLogout();
-    await ref.read(databaseProvider).resetAllData();
-    Money.symbol = 'Rs';
+    final biz = await ref.read(databaseProvider).getBusinessSettings();
+    await ref
+        .read(securityServiceProvider)
+        .logoutSession(label: biz?.businessName);
     if (!mounted) return;
     context.go('/home');
     ref.read(lockProvider.notifier).logout();

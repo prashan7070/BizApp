@@ -122,7 +122,11 @@ class CustomerBalance {
 class AppDatabase extends _$AppDatabase {
   /// [hexKey] is a 64-character hex string (256-bit key) kept in the
   /// device's secure keystore. Without it the database file is unreadable.
-  AppDatabase(String hexKey) : super(_openEncrypted(hexKey));
+  AppDatabase(String hexKey, {String fileName = 'bizapp.sqlite'})
+      : super(_openEncrypted(hexKey, fileName));
+
+  static String fileNameForAccount(String accountId) =>
+      accountId == 'default' ? 'bizapp.sqlite' : 'bizapp_$accountId.sqlite';
 
   /// For unit tests (unencrypted, in memory).
   AppDatabase.forTesting(super.executor);
@@ -1177,10 +1181,10 @@ class AppDatabase extends _$AppDatabase {
   }
 }
 
-QueryExecutor _openEncrypted(String hexKey) {
+QueryExecutor _openEncrypted(String hexKey, String fileName) {
   return LazyDatabase(() async {
     final dir = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dir.path, 'bizapp.sqlite'));
+    final file = File(p.join(dir.path, fileName));
     return NativeDatabase.createInBackground(
       file,
       isolateSetup: () async {

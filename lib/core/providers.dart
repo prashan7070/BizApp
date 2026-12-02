@@ -11,3 +11,9 @@ final databaseProvider = Provider<AppDatabase>(
 final securityServiceProvider = Provider<SecurityService>(
   (ref) => throw UnimplementedError('securityServiceProvider not overridden'),
 );
+
+/// Switches the active account session (DB + SecurityService) to [accountId].
+final switchAccountProvider =
+    Provider<Future<void> Function(String accountId)>(
+  (ref) => (_) async {},
+);

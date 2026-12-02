@@ -32,29 +32,51 @@ Future<void> main() async {
   runApp(const _BizAppBootstrap());
 }
 
-Future<_BootstrapResult> _initializeApp() async {
-  final security = SecurityService();
-  final db = AppDatabase(await security.getOrCreateDbKey());
-
+Future<AppDatabase> _openAccountDb(
+  SecurityService security, {
+  bool seedIfDebug = false,
+}) async {
+  final db = AppDatabase(
+    await security.getOrCreateDbKey(),
+    fileName: AppDatabase.fileNameForAccount(security.accountId),
+  );
   // Sample data only in debug builds, never in a release build.
-  if (kDebugMode) await DemoSeeder(db).seedIfEmpty();
-
+  if (kDebugMode && seedIfDebug) {
+    await DemoSeeder(db).seedIfEmpty();
+  }
   final biz = await db.getBusinessSettings();
-  if (biz != null && biz.currencySymbol.trim().isNotEmpty) {
-    Money.symbol = biz.currencySymbol.trim();
+  Money.symbol = (biz != null && biz.currencySymbol.trim().isNotEmpty)
+      ? biz.currencySymbol.trim()
+      : 'Rs';
+  return db;
+}
+
+Future<_BootstrapResult> _initializeApp() async {
+  final accountId = await SecurityService.getActiveAccountId();
+  final loggedOut = await SecurityService.isLoggedOut();
+  final security = SecurityService(accountId: accountId);
+  final db = await _openAccountDb(security, seedIfDebug: !loggedOut);
+
+  final onboardingDone = await security.isOnboardingDone();
+  if (loggedOut) {
+    return _BootstrapResult(
+      db: db,
+      security: security,
+      initialStatus: onboardingDone
+          ? LockStatus.needsSetup
+          : LockStatus.needsOnboarding,
+    );
   }
 
   final hasPin = await security.hasPin();
-  final onboardingDone = hasPin || await security.isOnboardingDone();
+  final done = hasPin || onboardingDone;
 
   return _BootstrapResult(
     db: db,
     security: security,
     initialStatus: hasPin
         ? LockStatus.locked
-        : (onboardingDone
-            ? LockStatus.needsSetup
-            : LockStatus.needsOnboarding),
+        : (done ? LockStatus.needsSetup : LockStatus.needsOnboarding),
   );
 }
 
@@ -67,6 +89,26 @@ class _BizAppBootstrap extends StatefulWidget {
 
 class _BizAppBootstrapState extends State<_BizAppBootstrap> {
   _BootstrapResult? _ready;
+
+  Future<void> _switchAccount(String accountId) async {
+    final current = _ready;
+    if (current == null) return;
+    final newSec = current.security.scoped(accountId);
+    await SecurityService.setActiveAccount(accountId);
+    final newDb = await _openAccountDb(newSec);
+    await current.db.close();
+    if (!mounted) {
+      await newDb.close();
+      return;
+    }
+    setState(() {
+      _ready = _BootstrapResult(
+        db: newDb,
+        security: newSec,
+        initialStatus: current.initialStatus,
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +130,7 @@ class _BizAppBootstrapState extends State<_BizAppBootstrap> {
         databaseProvider.overrideWithValue(ready.db),
         securityServiceProvider.overrideWithValue(ready.security),
         initialLockStatusProvider.overrideWithValue(ready.initialStatus),
+        switchAccountProvider.overrideWithValue(_switchAccount),
       ],
       child: const BizApp(),
     );
