@@ -1,0 +1,59 @@
+import 'package:bizapp/core/theme/app_theme.dart';
+import 'package:bizapp/core/widgets/motion.dart';
+import 'package:bizapp/features/auth/onboarding_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets('OnboardingScreen steps through 3 pages and completes',
+      (tester) async {
+    var completed = false;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: OnboardingScreen(onFinished: () => completed = true),
+        ),
+      ),
+    );
+
+    expect(find.text('Turn ideas\ninto progress'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Every number\nin one place'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bank-grade\nlocal security'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
+
+    await tester.tap(find.text('Get started'));
+    await tester.pump();
+    expect(completed, isTrue);
+  });
+
+  testWidgets('AnimatedCounter respects disableAnimations', (tester) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: MaterialApp(
+          home: Scaffold(
+            body: AnimatedCounter(
+              value: 42,
+              builder: (_, v) => Text('$v'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('42'), findsOneWidget);
+  });
+
+  test('buildAppTheme uses bundled SpaceGrotesk font', () {
+    final theme = buildAppTheme();
+    expect(theme.textTheme.bodyMedium?.fontFamily, 'SpaceGrotesk');
+  });
+}
