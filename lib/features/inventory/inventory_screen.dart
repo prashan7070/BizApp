@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
+import '../../core/widgets/barcode_scanner_sheet.dart';
 import '../../core/widgets/common.dart';
 
 final _inventoryQueryProvider = StateProvider<String>((ref) => '');
@@ -304,7 +305,20 @@ class _AddProductSheetState extends ConsumerState<_AddProductSheet> {
                     controller: _sku,
                     textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(
-                        labelText: 'SKU', errorText: _skuError),
+                      labelText: 'SKU',
+                      errorText: _skuError,
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.qr_code_scanner_rounded,
+                            size: 20),
+                        tooltip: 'Scan barcode',
+                        onPressed: () async {
+                          final code = await scanBarcode(context);
+                          if (code != null && mounted) {
+                            _sku.text = code;
+                          }
+                        },
+                      ),
+                    ),
                     validator: (v) =>
                         (v == null || v.trim().isEmpty) ? 'Enter a SKU' : null,
                   ),

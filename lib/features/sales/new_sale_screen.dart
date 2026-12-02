@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
+import '../../core/widgets/barcode_scanner_sheet.dart';
 import '../../core/widgets/common.dart';
 import '../customers/customers_screen.dart';
 
@@ -121,9 +122,44 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
               child: TextField(
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Search products',
-                  prefixIcon: Icon(Icons.search_rounded),
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                    tooltip: 'Scan barcode',
+                    onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final code = await scanBarcode(context);
+                      if (code == null || !mounted) return;
+                      final match = all
+                          .where((p) =>
+                              p.sku.toLowerCase() == code.toLowerCase())
+                          .firstOrNull;
+                      if (match == null) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                              content: Text('No product found for code $code.')),
+                        );
+                        return;
+                      }
+                      final cur = _qty[match.id] ?? 0;
+                      if (cur >= match.stockQty) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                              content:
+                                  Text('${match.name} is out of stock.')),
+                        );
+                        return;
+                      }
+                      setState(() {
+                        _qty[match.id] = cur + 1;
+                        if (!_paidEdited) {
+                          _paid.text = (_total(all) / 100).toStringAsFixed(2);
+                        }
+                      });
+                    },
+                  ),
                 ),
                 onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
               ),
