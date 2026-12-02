@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
+import '../../core/security/step_up_auth.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
@@ -48,6 +49,12 @@ class _PayrollScreenState extends ConsumerState<PayrollScreen> {
 
   Future<void> _runPayroll(
       String monthKey, List<PayrollPreviewLine> lines) async {
+    final authed = await requireAuth(
+      context,
+      ref,
+      'Confirm to run payroll for $monthKey',
+    );
+    if (!authed || !mounted) return;
     setState(() => _running = true);
     try {
       await ref

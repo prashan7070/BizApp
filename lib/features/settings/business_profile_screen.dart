@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/security/step_up_auth.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
 
@@ -52,6 +53,12 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
+    final authed = await requireAuth(
+      context,
+      ref,
+      'Confirm to save business profile',
+    );
+    if (!authed || !mounted) return;
     setState(() => _saving = true);
     String? clean(TextEditingController c) =>
         c.text.trim().isEmpty ? null : c.text.trim();

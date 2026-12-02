@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/tables.dart';
 import '../../core/providers.dart';
+import '../../core/security/step_up_auth.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
@@ -28,6 +29,12 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
   bool _cancelling = false;
 
   Future<void> _sharePdf(SaleDetail detail) async {
+    final authed = await requireAuth(
+      context,
+      ref,
+      'Confirm to export ${detail.order.number} PDF',
+    );
+    if (!authed || !mounted) return;
     setState(() => _sharing = true);
     try {
       final db = ref.read(databaseProvider);
@@ -71,7 +78,13 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
+    final authed = await requireAuth(
+      context,
+      ref,
+      'Confirm to cancel ${o.number}',
+    );
+    if (!authed || !mounted) return;
 
     setState(() => _cancelling = true);
     try {

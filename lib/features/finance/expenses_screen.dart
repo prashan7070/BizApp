@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
+import '../../core/security/step_up_auth.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
@@ -165,7 +166,13 @@ class ExpensesScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed == true) {
+    if (confirmed == true && context.mounted) {
+      final authed = await requireAuth(
+        context,
+        ref,
+        'Confirm to delete ${e.category}',
+      );
+      if (!authed) return;
       await ref.read(databaseProvider).deleteExpense(
             e.id,
             detail: '${e.category}:${e.amountMinor}',

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/security/step_up_auth.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
@@ -206,6 +207,12 @@ class ReportsScreen extends ConsumerWidget {
 
   Future<void> _exportPdf(
       BuildContext context, WidgetRef ref, _ReportData data) async {
+    final authed = await requireAuth(
+      context,
+      ref,
+      'Confirm to export ${data.title} PDF',
+    );
+    if (!authed) return;
     try {
       final biz = await ref.read(databaseProvider).getBusinessSettings();
       final bytes = await PdfService.buildReportPdf(
@@ -228,7 +235,14 @@ class ReportsScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _exportCsv(BuildContext context, _ReportData data) async {
+  Future<void> _exportCsv(
+      BuildContext context, WidgetRef ref, _ReportData data) async {
+    final authed = await requireAuth(
+      context,
+      ref,
+      'Confirm to export ${data.title} CSV',
+    );
+    if (!authed) return;
     try {
       final csv =
           PdfService.buildReportCsv(headers: data.headers, rows: data.rows);
@@ -330,7 +344,7 @@ class ReportsScreen extends ConsumerWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () => _exportCsv(context, data),
+                            onPressed: () => _exportCsv(context, ref, data),
                             icon: const Icon(Icons.table_chart_outlined,
                                 size: 18),
                             label: const Text('Export CSV'),
