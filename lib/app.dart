@@ -7,6 +7,7 @@ import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'features/analytics/analytics_screen.dart';
 import 'features/auth/lock_screen.dart';
+import 'features/customers/customer_detail_screen.dart';
 import 'features/customers/customers_screen.dart';
 import 'features/finance/expenses_screen.dart';
 import 'features/finance/profit_loss_screen.dart';
@@ -17,9 +18,12 @@ import 'features/purchases/new_purchase_screen.dart';
 import 'features/purchases/purchase_detail_screen.dart';
 import 'features/purchases/purchase_orders_screen.dart';
 import 'features/purchases/suppliers_screen.dart';
+import 'features/reports/reports_screen.dart';
 import 'features/sales/new_sale_screen.dart';
+import 'features/sales/sale_detail_screen.dart';
 import 'features/sales/sales_screen.dart';
 import 'features/settings/audit_screen.dart';
+import 'features/settings/business_profile_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'features/team/attendance_screen.dart';
@@ -50,6 +54,21 @@ final _router = GoRouter(
     ),
     GoRoute(path: '/sales', builder: (_, __) => const SalesScreen()),
     GoRoute(path: '/sales/new', builder: (_, __) => const NewSaleScreen()),
+    GoRoute(
+      path: '/sales/:id',
+      builder: (_, state) =>
+          SaleDetailScreen(orderId: int.parse(state.pathParameters['id']!)),
+    ),
+    GoRoute(
+      path: '/customers/:id',
+      builder: (_, state) => CustomerDetailScreen(
+        customerId: int.parse(state.pathParameters['id']!),
+      ),
+    ),
+    GoRoute(path: '/reports', builder: (_, __) => const ReportsScreen()),
+    GoRoute(
+        path: '/settings/business',
+        builder: (_, __) => const BusinessProfileScreen()),
     GoRoute(path: '/inventory', builder: (_, __) => const InventoryScreen()),
     GoRoute(
         path: '/purchases', builder: (_, __) => const PurchaseOrdersScreen()),

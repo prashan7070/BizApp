@@ -168,7 +168,7 @@ Bottom tabs (floating nav bar): **Home · Customers · Analytics · More**.
 | 11 | Purchases | suppliers, purchase orders, receive stock, pay supplier | built |
 | 12 | Expenses | categories, add expense, monthly total chart | built |
 | 13 | Team | staff list with performance %, attendance, payroll | built |
-| 14 | Reports | P&L, sales by product/customer, stock valuation, aged receivables; export PDF/CSV | TO BUILD |
+| 14 | Reports | P&L, sales by product/customer, stock valuation, aged receivables; export PDF/CSV | built |
 
 ---------------------------------------------------------------------------
 ## 6. Data model (Drift tables, all money in cents)

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
@@ -64,6 +65,7 @@ class _CustomerTile extends StatelessWidget {
     final c = item.customer;
     final owes = item.dueMinor > 0;
     return TileCard(
+      onTap: () => context.push('/customers/${c.id}'),
       child: Row(
         children: [
           Avatar(name: c.name),

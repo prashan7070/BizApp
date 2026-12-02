@@ -101,6 +101,7 @@ class _SaleTile extends StatelessWidget {
       _ => ('Unpaid', AppColors.negative),
     };
     return TileCard(
+      onTap: () => context.push('/sales/${o.id}'),
       child: Row(
         children: [
           Expanded(

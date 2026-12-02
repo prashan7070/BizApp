@@ -84,6 +84,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             const SizedBox(height: 10),
             TileCard(
+              onTap: () => context.push('/settings/business'),
+              child: const Row(
+                children: [
+                  Expanded(
+                    child: Text('Business profile',
+                        style: TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                  Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            TileCard(
               onTap: () => context.push('/audit'),
               child: const Row(
                 children: [
