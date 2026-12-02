@@ -23,6 +23,58 @@ class InsufficientStockException implements Exception {
   String toString() => 'Not enough stock for $productName';
 }
 
+class SaleOverpaymentException implements Exception {
+  SaleOverpaymentException(this.remainingMinor);
+  final int remainingMinor;
+  @override
+  String toString() => 'Payment exceeds remaining balance due.';
+}
+
+class SaleAlreadyCancelledException implements Exception {
+  SaleAlreadyCancelledException(this.orderNumber);
+  final String orderNumber;
+  @override
+  String toString() => 'Invoice $orderNumber is already cancelled.';
+}
+
+class SaleItemDetail {
+  const SaleItemDetail(this.item, this.product);
+  final SalesOrderItem item;
+  final Product product;
+}
+
+class SaleDetail {
+  const SaleDetail({
+    required this.order,
+    required this.customer,
+    required this.items,
+    required this.payments,
+  });
+
+  final SalesOrder order;
+  final Customer? customer;
+  final List<SaleItemDetail> items;
+  final List<Payment> payments;
+
+  String get customerName => customer?.name ?? 'Walk-in customer';
+  int get dueMinor =>
+      (order.totalMinor - order.paidMinor).clamp(0, order.totalMinor);
+}
+
+class CustomerStatement {
+  const CustomerStatement({
+    required this.customer,
+    required this.orders,
+    required this.payments,
+    required this.totalOwedMinor,
+  });
+
+  final Customer customer;
+  final List<SalesOrder> orders;
+  final List<Payment> payments;
+  final int totalOwedMinor;
+}
+
 class SaleLine {
   const SaleLine(this.product, this.qty);
   final Product product;
@@ -941,6 +993,160 @@ class AppDatabase extends _$AppDatabase {
 
       await audit('payroll.run', 'payroll', null,
           detail: '$monthKey:$totalNet');
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Invoice detail, payments, cancel sale & customer statement
+  // -------------------------------------------------------------------------
+  Stream<SaleDetail?> watchSaleDetail(int orderId) {
+    final q = (select(salesOrders).join([
+      leftOuterJoin(customers, customers.id.equalsExp(salesOrders.customerId)),
+    ])..where(salesOrders.id.equals(orderId)))
+        .watchSingleOrNull();
+
+    return q.asyncMap((row) async {
+      if (row == null) return null;
+      final order = row.readTable(salesOrders);
+      final customer = row.readTableOrNull(customers);
+
+      final itemRows = await (select(salesOrderItems).join([
+        innerJoin(products, products.id.equalsExp(salesOrderItems.productId)),
+      ])..where(salesOrderItems.orderId.equals(orderId)))
+          .get();
+
+      final items = itemRows
+          .map((r) => SaleItemDetail(
+              r.readTable(salesOrderItems), r.readTable(products)))
+          .toList();
+
+      final payRows = await (select(payments)
+            ..where((p) => p.orderId.equals(orderId))
+            ..orderBy([(p) => OrderingTerm.desc(p.receivedAt)]))
+          .get();
+
+      return SaleDetail(
+        order: order,
+        customer: customer,
+        items: items,
+        payments: payRows,
+      );
+    });
+  }
+
+  Future<void> recordSalePayment({
+    required int orderId,
+    required int amountMinor,
+    required PaymentMethod method,
+  }) {
+    if (amountMinor <= 0) {
+      throw ArgumentError.value(amountMinor, 'amountMinor', 'Must be > 0');
+    }
+    return transaction(() async {
+      final order = await (select(salesOrders)
+            ..where((o) => o.id.equals(orderId)))
+          .getSingle();
+      if (order.status == SalesStatus.cancelled) {
+        throw SaleAlreadyCancelledException(order.number);
+      }
+      final remaining = order.totalMinor - order.paidMinor;
+      if (amountMinor > remaining) {
+        throw SaleOverpaymentException(remaining);
+      }
+
+      final newPaid = order.paidMinor + amountMinor;
+      final newStatus =
+          newPaid >= order.totalMinor ? SalesStatus.completed : order.status;
+
+      await (update(salesOrders)..where((o) => o.id.equals(orderId))).write(
+        SalesOrdersCompanion(
+          paidMinor: Value(newPaid),
+          status: Value(newStatus),
+        ),
+      );
+      final payId = await into(payments).insert(PaymentsCompanion.insert(
+        orderId: Value(orderId),
+        amountMinor: amountMinor,
+        method: method,
+      ));
+      await audit('sale.payment', 'payment', payId,
+          detail: '${order.number}:$amountMinor');
+    });
+  }
+
+  /// Cancels a sale in ONE transaction: returns stock for every item,
+  /// writes stock_movements (reason=returned), sets status=cancelled, and audits.
+  Future<void> cancelSale(int orderId) {
+    return transaction(() async {
+      final order = await (select(salesOrders)
+            ..where((o) => o.id.equals(orderId)))
+          .getSingle();
+      if (order.status == SalesStatus.cancelled) {
+        throw SaleAlreadyCancelledException(order.number);
+      }
+
+      final items = await (select(salesOrderItems)
+            ..where((i) => i.orderId.equals(orderId)))
+          .get();
+
+      for (final item in items) {
+        await customUpdate(
+          'UPDATE products SET stock_qty = stock_qty + ? WHERE id = ?',
+          variables: [
+            Variable.withInt(item.qty),
+            Variable.withInt(item.productId),
+          ],
+          updates: {products},
+        );
+        await into(stockMovements).insert(StockMovementsCompanion.insert(
+          productId: item.productId,
+          delta: item.qty,
+          reason: StockReason.returned,
+          refId: Value(orderId),
+          note: Value('Cancelled ${order.number}'),
+        ));
+      }
+
+      await (update(salesOrders)..where((o) => o.id.equals(orderId))).write(
+        const SalesOrdersCompanion(status: Value(SalesStatus.cancelled)),
+      );
+      await audit('sale.cancel', 'sales_order', orderId, detail: order.number);
+    });
+  }
+
+  Stream<CustomerStatement?> watchCustomerStatement(int customerId) {
+    final custStream = (select(customers)
+          ..where((c) => c.id.equals(customerId)))
+        .watchSingleOrNull();
+
+    return custStream.asyncMap((customer) async {
+      if (customer == null) return null;
+      final orderRows = await (select(salesOrders)
+            ..where((o) => o.customerId.equals(customerId))
+            ..orderBy([(o) => OrderingTerm.desc(o.createdAt)]))
+          .get();
+
+      final orderIds = [for (final o in orderRows) o.id];
+      final payRows = orderIds.isEmpty
+          ? <Payment>[]
+          : await (select(payments)
+                ..where((p) => p.orderId.isIn(orderIds))
+                ..orderBy([(p) => OrderingTerm.desc(p.receivedAt)]))
+              .get();
+
+      var owed = 0;
+      for (final o in orderRows) {
+        if (o.status != SalesStatus.cancelled) {
+          owed += (o.totalMinor - o.paidMinor).clamp(0, o.totalMinor);
+        }
+      }
+
+      return CustomerStatement(
+        customer: customer,
+        orders: orderRows,
+        payments: payRows,
+        totalOwedMinor: owed,
+      );
     });
   }
 }
