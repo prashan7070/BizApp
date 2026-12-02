@@ -19,13 +19,13 @@ class _BootstrapResult {
     required this.db,
     required this.security,
     required this.initialStatus,
-    required this.simpleNavBar,
+    required this.darkMode,
   });
 
   final AppDatabase db;
   final SecurityService security;
   final LockStatus initialStatus;
-  final bool simpleNavBar;
+  final bool darkMode;
 }
 
 Future<void> main() async {
@@ -56,7 +56,7 @@ Future<AppDatabase> _openAccountDb(
 
 Future<_BootstrapResult> _initializeApp() async {
   final prefs = await SharedPreferences.getInstance();
-  final simpleNav = prefs.getBool('simple_nav_bar_v1') ?? false;
+  final darkMode = prefs.getBool('dark_mode_v1') ?? false;
   final accountId = await SecurityService.getActiveAccountId();
   final loggedOut = await SecurityService.isLoggedOut();
   final security = SecurityService(accountId: accountId);
@@ -70,7 +70,7 @@ Future<_BootstrapResult> _initializeApp() async {
       initialStatus: onboardingDone
           ? LockStatus.needsSetup
           : LockStatus.needsOnboarding,
-      simpleNavBar: simpleNav,
+      darkMode: darkMode,
     );
   }
 
@@ -83,7 +83,7 @@ Future<_BootstrapResult> _initializeApp() async {
     initialStatus: hasPin
         ? LockStatus.locked
         : (done ? LockStatus.needsSetup : LockStatus.needsOnboarding),
-    simpleNavBar: simpleNav,
+    darkMode: darkMode,
   );
 }
 
@@ -113,7 +113,7 @@ class _BizAppBootstrapState extends State<_BizAppBootstrap> {
         db: newDb,
         security: newSec,
         initialStatus: current.initialStatus,
-        simpleNavBar: current.simpleNavBar,
+        darkMode: current.darkMode,
       );
     });
   }
@@ -139,7 +139,9 @@ class _BizAppBootstrapState extends State<_BizAppBootstrap> {
         securityServiceProvider.overrideWithValue(ready.security),
         initialLockStatusProvider.overrideWithValue(ready.initialStatus),
         switchAccountProvider.overrideWithValue(_switchAccount),
-        simpleNavBarProvider.overrideWith((ref) => ready.simpleNavBar),
+        themeModeProvider.overrideWith(
+          (ref) => ready.darkMode ? ThemeMode.dark : ThemeMode.light,
+        ),
       ],
       child: const BizApp(),
     );

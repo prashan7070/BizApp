@@ -20,10 +20,15 @@ class PillTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final selectedBg = onDark ? Colors.white : AppColors.ink;
-    final selectedFg = onDark ? AppColors.ink : Colors.white;
-    final idleFg = onDark ? Colors.white70 : AppColors.muted;
+    final selectedBg =
+        (onDark || dark) ? Colors.white : AppColors.ink;
+    final selectedFg =
+        (onDark || dark) ? AppColors.ink : Colors.white;
+    final idleFg = onDark
+        ? Colors.white70
+        : (dark ? AppColors.darkMuted : AppColors.muted);
 
     return Row(
       children: [

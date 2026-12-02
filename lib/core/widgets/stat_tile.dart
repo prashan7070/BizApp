@@ -19,11 +19,12 @@ class StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
     final up = (deltaPct ?? 0) >= 0;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
       decoration: BoxDecoration(
-        color: AppColors.tile,
+        color: dark ? AppColors.darkTile : AppColors.tile,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(

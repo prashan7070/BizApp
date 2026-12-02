@@ -12,35 +12,33 @@ class NavDestination {
 }
 
 /// Liquid-glass floating bottom navigation bar with a sliding indicator pill
-/// and a solid high-contrast / low-end device fallback.
+/// and a solid high-contrast fallback.
 class FloatingNavBar extends StatelessWidget {
   const FloatingNavBar({
     super.key,
     required this.destinations,
     required this.index,
     required this.onTap,
-    this.simple = false,
   });
 
   final List<NavDestination> destinations;
   final int index;
   final ValueChanged<int> onTap;
-  final bool simple;
 
   @override
   Widget build(BuildContext context) {
     final highContrast = MediaQuery.highContrastOf(context);
-    final useSolid = simple || highContrast;
+    final dark = AppColors.isDark(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
 
     final shadows = [
       BoxShadow(
-        color: AppColors.ink.withValues(alpha: 0.20),
+        color: AppColors.ink.withValues(alpha: dark ? 0.45 : 0.20),
         blurRadius: 32,
         offset: const Offset(0, 12),
       ),
       BoxShadow(
-        color: AppColors.ink.withValues(alpha: 0.08),
+        color: AppColors.ink.withValues(alpha: dark ? 0.25 : 0.08),
         blurRadius: 6,
         offset: const Offset(0, 2),
       ),
@@ -50,21 +48,19 @@ class FloatingNavBar extends StatelessWidget {
       builder: (context, constraints) {
         final count = destinations.isEmpty ? 1 : destinations.length;
         final slotWidth = constraints.maxWidth / count;
-        final indicatorLeft =
-            slotWidth * index + (slotWidth - 60) / 2;
+        final indicatorLeft = slotWidth * index + (slotWidth - 60) / 2;
 
         return Stack(
           alignment: Alignment.centerLeft,
           children: [
-            // Inner top & bottom highlights for the glass edge.
-            if (!useSolid) ...[
+            if (!highContrast) ...[
               Positioned(
                 top: 0,
                 left: 24,
                 right: 24,
                 child: Container(
                   height: 1,
-                  color: Colors.white.withValues(alpha: 0.90),
+                  color: Colors.white.withValues(alpha: dark ? 0.24 : 0.90),
                 ),
               ),
               Positioned(
@@ -73,11 +69,10 @@ class FloatingNavBar extends StatelessWidget {
                 right: 24,
                 child: Container(
                   height: 1,
-                  color: Colors.white.withValues(alpha: 0.30),
+                  color: Colors.white.withValues(alpha: dark ? 0.08 : 0.30),
                 ),
               ),
             ],
-            // Sliding selected indicator pill (60 x 50 dp, radius 25).
             AnimatedPositioned(
               duration: reduce
                   ? Duration.zero
@@ -89,17 +84,19 @@ class FloatingNavBar extends StatelessWidget {
               height: 50,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.86),
+                  color: dark
+                      ? Colors.white.withValues(alpha: 0.14)
+                      : Colors.white.withValues(alpha: 0.86),
                   borderRadius: BorderRadius.circular(25),
                   border: Border(
                     top: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.95),
+                      color: Colors.white.withValues(alpha: dark ? 0.22 : 0.95),
                       width: 1,
                     ),
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.ink.withValues(alpha: 0.14),
+                      color: AppColors.ink.withValues(alpha: dark ? 0.25 : 0.14),
                       blurRadius: 10,
                       offset: const Offset(0, 2),
                     ),
@@ -114,6 +111,7 @@ class FloatingNavBar extends StatelessWidget {
                     child: _Item(
                       destination: destinations[i],
                       selected: i == index,
+                      dark: dark,
                       onTap: () => onTap(i),
                     ),
                   ),
@@ -124,24 +122,34 @@ class FloatingNavBar extends StatelessWidget {
       },
     );
 
-    final decoration = useSolid
+    final decoration = highContrast
         ? BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.94),
+            color: dark
+                ? AppColors.darkSurface.withValues(alpha: 0.96)
+                : Colors.white.withValues(alpha: 0.94),
             borderRadius: BorderRadius.circular(33),
-            border: Border.all(color: AppColors.line, width: 1),
+            border: Border.all(
+              color: dark ? AppColors.darkLine : AppColors.line,
+              width: 1,
+            ),
           )
         : BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Colors.white.withValues(alpha: 0.68),
-                Colors.white.withValues(alpha: 0.44),
-              ],
+              colors: dark
+                  ? [
+                      AppColors.darkTile.withValues(alpha: 0.78),
+                      AppColors.darkSurface.withValues(alpha: 0.58),
+                    ]
+                  : [
+                      Colors.white.withValues(alpha: 0.68),
+                      Colors.white.withValues(alpha: 0.44),
+                    ],
             ),
             borderRadius: BorderRadius.circular(33),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.70),
+              color: Colors.white.withValues(alpha: dark ? 0.16 : 0.70),
               width: 1,
             ),
           );
@@ -159,7 +167,7 @@ class FloatingNavBar extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(33),
-              child: useSolid
+              child: highContrast
                   ? Container(
                       height: 66,
                       decoration: decoration,
@@ -185,15 +193,22 @@ class _Item extends StatelessWidget {
   const _Item({
     required this.destination,
     required this.selected,
+    required this.dark,
     required this.onTap,
   });
 
   final NavDestination destination;
   final bool selected;
+  final bool dark;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final activeColor = dark ? AppColors.lime : AppColors.navActive;
+    final inactiveColor = dark
+        ? Colors.white.withValues(alpha: 0.72)
+        : AppColors.ink.withValues(alpha: 0.78);
+
     return Semantics(
       button: true,
       selected: selected,
@@ -211,9 +226,7 @@ class _Item extends StatelessWidget {
                     ? (destination.activeIcon ?? destination.icon)
                     : destination.icon,
                 size: 24,
-                color: selected
-                    ? AppColors.navActive
-                    : AppColors.ink.withValues(alpha: 0.78),
+                color: selected ? activeColor : inactiveColor,
               ),
             ),
           ),

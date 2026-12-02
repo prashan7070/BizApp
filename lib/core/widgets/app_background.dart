@@ -42,7 +42,7 @@ class AppScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       extendBody: extendBody,
       bottomNavigationBar: bottomNavigationBar,
       body: Stack(

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'database/app_database.dart';
@@ -18,5 +19,5 @@ final switchAccountProvider =
   (ref) => (_) async {},
 );
 
-/// Optional solid fallback for the bottom navigation bar on slower phones.
-final simpleNavBarProvider = StateProvider<bool>((ref) => false);
+/// App-wide light/dark theme mode, persisted in SharedPreferences.
+final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.light);

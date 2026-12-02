@@ -46,8 +46,9 @@ class TileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
     return Material(
-      color: AppColors.tile,
+      color: dark ? AppColors.darkTile : AppColors.tile,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -114,11 +115,14 @@ class CircleIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: Colors.white,
-        shape: const CircleBorder(side: BorderSide(color: AppColors.line)),
+        color: dark ? AppColors.darkSurface : Colors.white,
+        shape: CircleBorder(
+          side: BorderSide(color: dark ? AppColors.darkLine : AppColors.line),
+        ),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onPressed,

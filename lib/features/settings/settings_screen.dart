@@ -222,10 +222,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Simple navigation bar',
+                        Text('Dark mode',
                             style: TextStyle(fontWeight: FontWeight.w600)),
                         Text(
-                          'Use a solid bar instead of frosted glass for smoother scrolling on older phones.',
+                          'Switch between light and dark appearance.',
                           style:
                               TextStyle(fontSize: 12, color: AppColors.muted),
                         ),
@@ -233,11 +233,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ),
                   Switch(
-                    value: ref.watch(simpleNavBarProvider),
+                    value: ref.watch(themeModeProvider) == ThemeMode.dark,
                     onChanged: (v) async {
-                      ref.read(simpleNavBarProvider.notifier).state = v;
+                      ref.read(themeModeProvider.notifier).state =
+                          v ? ThemeMode.dark : ThemeMode.light;
                       final prefs = await SharedPreferences.getInstance();
-                      await prefs.setBool('simple_nav_bar_v1', v);
+                      await prefs.setBool('dark_mode_v1', v);
                     },
                   ),
                 ],

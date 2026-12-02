@@ -50,33 +50,13 @@ class AppTypography {
   }
 }
 
-ThemeData buildAppTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.ink,
-    brightness: Brightness.light,
-  ).copyWith(
-    primary: AppColors.ink,
-    onPrimary: Colors.white,
-    secondary: AppColors.lime,
-    onSecondary: AppColors.ink,
-    surface: AppColors.bg,
-    error: AppColors.negative,
+TextTheme _buildTextTheme(TextTheme baseText, Color inkColor) {
+  final dmSans = GoogleFonts.dmSansTextTheme(baseText).apply(
+    bodyColor: inkColor,
+    displayColor: inkColor,
   );
 
-  final base = ThemeData(
-    useMaterial3: true,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.bg,
-  );
-
-  // DM Sans as the default font for body text, labels, buttons, dates, and supporting info.
-  final dmSans = GoogleFonts.dmSansTextTheme(base.textTheme).apply(
-    bodyColor: AppColors.ink,
-    displayColor: AppColors.ink,
-  );
-
-  // Manrope for display, headline, and prominent title styles with tight tracking.
-  final text = dmSans.copyWith(
+  return dmSans.copyWith(
     displayLarge: GoogleFonts.manrope(
       textStyle: dmSans.displayLarge,
       fontWeight: FontWeight.w700,
@@ -120,6 +100,28 @@ ThemeData buildAppTheme() {
     titleSmall: dmSans.titleSmall?.copyWith(fontWeight: FontWeight.w600),
     labelLarge: dmSans.labelLarge?.copyWith(fontWeight: FontWeight.w600),
   );
+}
+
+ThemeData buildAppTheme() {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: AppColors.ink,
+    brightness: Brightness.light,
+  ).copyWith(
+    primary: AppColors.ink,
+    onPrimary: Colors.white,
+    secondary: AppColors.lime,
+    onSecondary: AppColors.ink,
+    surface: AppColors.bg,
+    error: AppColors.negative,
+  );
+
+  final base = ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: AppColors.bg,
+  );
+
+  final text = _buildTextTheme(base.textTheme, AppColors.ink);
 
   OutlineInputBorder border(Color c) => OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -180,6 +182,98 @@ ThemeData buildAppTheme() {
         (s) => s.contains(WidgetState.selected)
             ? AppColors.ink
             : AppColors.line,
+      ),
+      trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+    ),
+  );
+}
+
+ThemeData buildDarkAppTheme() {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: AppColors.lime,
+    brightness: Brightness.dark,
+  ).copyWith(
+    primary: AppColors.lime,
+    onPrimary: AppColors.ink,
+    secondary: AppColors.lime,
+    onSecondary: AppColors.ink,
+    surface: AppColors.darkBg,
+    onSurface: AppColors.darkInk,
+    error: AppColors.negative,
+  );
+
+  final base = ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.dark,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: AppColors.darkBg,
+  );
+
+  final text = _buildTextTheme(base.textTheme, AppColors.darkInk);
+
+  OutlineInputBorder border(Color c) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: c),
+      );
+
+  return base.copyWith(
+    textTheme: text,
+    splashFactory: InkRipple.splashFactory,
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.darkTile,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: border(Colors.transparent),
+      enabledBorder: border(Colors.transparent),
+      focusedBorder: border(AppColors.lime),
+      errorBorder: border(AppColors.negative),
+      focusedErrorBorder: border(AppColors.negative),
+      labelStyle: const TextStyle(color: AppColors.darkMuted),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.lime,
+        foregroundColor: AppColors.ink,
+        minimumSize: const Size.fromHeight(56),
+        shape: const StadiumBorder(),
+        textStyle: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.darkInk,
+        minimumSize: const Size.fromHeight(56),
+        shape: const StadiumBorder(),
+        side: const BorderSide(color: AppColors.darkLine),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: AppColors.darkTile,
+      contentTextStyle: text.bodyMedium?.copyWith(color: AppColors.darkInk),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.darkSurface,
+      showDragHandle: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppColors.darkSurface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? AppColors.ink
+            : Colors.white,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? AppColors.lime
+            : AppColors.darkLine,
       ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),

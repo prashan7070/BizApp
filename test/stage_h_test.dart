@@ -2,6 +2,7 @@ import 'package:bizapp/core/database/app_database.dart';
 import 'package:bizapp/core/providers.dart';
 import 'package:bizapp/core/security/security_service.dart';
 import 'package:bizapp/core/theme/app_colors.dart';
+import 'package:bizapp/core/theme/app_theme.dart';
 import 'package:bizapp/core/widgets/floating_nav_bar.dart';
 import 'package:bizapp/core/widgets/moonstone_backdrop.dart';
 import 'package:bizapp/features/home/home_screen.dart';
@@ -58,7 +59,7 @@ void main() {
     expect(analyticsIcon.color, AppColors.navActive);
   });
 
-  testWidgets('High-contrast and simple fallback render solid bar without blur',
+  testWidgets('High-contrast fallback renders solid bar without blur',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -76,21 +77,30 @@ void main() {
       ),
     );
     expect(find.byType(BackdropFilter), findsNothing);
+  });
+
+  testWidgets('Dark mode theme and FloatingNavBar render cleanly',
+      (tester) async {
+    final darkTheme = buildDarkAppTheme();
+    expect(darkTheme.brightness, Brightness.dark);
+    expect(darkTheme.scaffoldBackgroundColor, AppColors.darkBg);
 
     await tester.pumpWidget(
       MaterialApp(
+        theme: darkTheme,
         home: Scaffold(
           body: const SizedBox.shrink(),
           bottomNavigationBar: FloatingNavBar(
             destinations: _testDestinations,
-            index: 0,
-            simple: true,
+            index: 1,
             onTap: (_) {},
           ),
         ),
       ),
     );
-    expect(find.byType(BackdropFilter), findsNothing);
+    final selectedIcon =
+        tester.widget<Icon>(find.byIcon(Icons.people_alt_rounded));
+    expect(selectedIcon.color, AppColors.lime);
   });
 
   testWidgets(

@@ -163,6 +163,7 @@ class _BizAppState extends ConsumerState<BizApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final lock = ref.watch(lockProvider);
+    final themeMode = ref.watch(themeModeProvider);
     ref.read(securityServiceProvider).setSecureScreen(
           lock != LockStatus.unlocked,
         );
@@ -170,6 +171,8 @@ class _BizAppState extends ConsumerState<BizApp> with WidgetsBindingObserver {
       title: 'BizApp',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
+      darkTheme: buildDarkAppTheme(),
+      themeMode: themeMode,
       routerConfig: _router,
       builder: (context, child) {
         return Stack(

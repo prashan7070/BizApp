@@ -17,4 +17,14 @@ class AppColors {
   static const warning = Color(0xFFE59A1B);
   static const muted = Color(0xFF7D838D);
   static const navActive = Color(0xFF1E8A3F);
+
+  static const darkBg = Color(0xFF0E0E10);
+  static const darkSurface = Color(0xFF17181C);
+  static const darkTile = Color(0xFF1E2026);
+  static const darkLine = Color(0xFF2C2F36);
+  static const darkInk = Color(0xFFF5F6F8);
+  static const darkMuted = Color(0xFF9AA0AA);
+
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
 }
