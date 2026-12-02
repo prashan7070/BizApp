@@ -1,8 +1,13 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:local_auth/error_codes.dart' as auth_error;
 import 'package:local_auth/local_auth.dart';
 
 class PinCheck {
@@ -24,24 +29,64 @@ class PinCheck {
   }
 }
 
+enum BiometricCapability { available, notEnrolled, weakOnly, unavailable }
+
+enum BiometricPromptResult {
+  success,
+  cancelled,
+  lockedOutTemp,
+  lockedOutPerm,
+  invalidated,
+  error,
+}
+
+enum AutoLockDelay {
+  immediate(Duration.zero, 'Immediately'),
+  seconds30(Duration(seconds: 30), '30 seconds'),
+  minute1(Duration(minutes: 1), '1 minute'),
+  minutes5(Duration(minutes: 5), '5 minutes');
+
+  const AutoLockDelay(this.duration, this.label);
+  final Duration duration;
+  final String label;
+}
+
+class BiometricDescriptor {
+  const BiometricDescriptor({
+    required this.capability,
+    required this.label,
+    required this.icon,
+  });
+
+  final BiometricCapability capability;
+  final String label;
+  final IconData icon;
+}
+
 /// Everything security related lives here:
 ///  * the 256-bit database key (random, stored in Keystore / Keychain)
 ///  * the app PIN (never stored; only a salted PBKDF2 hash)
 ///  * brute-force lockout with growing delays
-///  * optional biometric unlock
+///  * Class-3 strong biometric unlock + enrollment invalidation check
+///  * configurable auto-lock & FLAG_SECURE control
 class SecurityService {
-  SecurityService({FlutterSecureStorage? storage, LocalAuthentication? auth})
-      : _store = storage ??
+  SecurityService({
+    FlutterSecureStorage? storage,
+    LocalAuthentication? auth,
+    MethodChannel? channel,
+  })  : _store = storage ??
             const FlutterSecureStorage(
               aOptions: AndroidOptions(encryptedSharedPreferences: true),
               iOptions: IOSOptions(
                 accessibility: KeychainAccessibility.first_unlock_this_device,
               ),
             ),
-        _auth = auth ?? LocalAuthentication();
+        _auth = auth ?? LocalAuthentication(),
+        _channel = channel ?? const MethodChannel('com.bizapp.bizapp/security');
 
   final FlutterSecureStorage _store;
   final LocalAuthentication _auth;
+  final MethodChannel _channel;
 
   static const _kDbKey = 'db_key_v1';
   static const _kPinHash = 'pin_hash_v1';
@@ -49,9 +94,11 @@ class SecurityService {
   static const _kFails = 'pin_fails_v1';
   static const _kLockUntil = 'pin_lock_until_v1';
   static const _kBio = 'bio_enabled_v1';
+  static const _kAutoLock = 'auto_lock_v1';
   static const _kOnboardingDone = 'onboarding_done_v1';
 
   static const maxFreeAttempts = 5;
+  bool _promptInFlight = false;
 
   final _pbkdf2 = Pbkdf2(
     macAlgorithm: Hmac.sha256(),
@@ -63,7 +110,9 @@ class SecurityService {
   Future<String> getOrCreateDbKey() async {
     var key = await _store.read(key: _kDbKey);
     if (key == null) {
-      key = _randomBytes(32).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+      key = _randomBytes(32)
+          .map((b) => b.toRadixString(16).padLeft(2, '0'))
+          .join();
       await _store.write(key: _kDbKey, value: key);
     }
     return key;
@@ -107,7 +156,8 @@ class SecurityService {
       return const PinCheck(ok: true);
     }
 
-    final fails = (int.tryParse(await _store.read(key: _kFails) ?? '0') ?? 0) + 1;
+    final fails =
+        (int.tryParse(await _store.read(key: _kFails) ?? '0') ?? 0) + 1;
     await _store.write(key: _kFails, value: '$fails');
     if (fails >= maxFreeAttempts) {
       // 30s, 60s, 120s ... capped at 15 minutes.
@@ -120,32 +170,198 @@ class SecurityService {
     return PinCheck(ok: false, attemptsLeft: maxFreeAttempts - fails);
   }
 
+  // --- auto-lock -----------------------------------------------------------
+  Future<AutoLockDelay> getAutoLockDelay() async {
+    final raw = await _store.read(key: _kAutoLock);
+    return AutoLockDelay.values
+            .where((d) => d.name == raw)
+            .firstOrNull ??
+        AutoLockDelay.immediate;
+  }
+
+  Future<void> setAutoLockDelay(AutoLockDelay delay) =>
+      _store.write(key: _kAutoLock, value: delay.name);
+
+  static bool shouldAutoLock({
+    required DateTime? pausedAt,
+    required DateTime now,
+    required AutoLockDelay delay,
+  }) {
+    if (pausedAt == null) return false;
+    if (delay == AutoLockDelay.immediate) return true;
+    return now.difference(pausedAt) >= delay.duration;
+  }
+
   // --- biometrics ----------------------------------------------------------
-  Future<bool> canUseBiometrics() async {
+  Future<BiometricDescriptor> describeBiometrics() async {
     try {
-      return await _auth.canCheckBiometrics && await _auth.isDeviceSupported();
+      final supported = await _auth.isDeviceSupported();
+      final canCheck = await _auth.canCheckBiometrics;
+      if (!supported) {
+        return const BiometricDescriptor(
+          capability: BiometricCapability.unavailable,
+          label: 'Biometrics',
+          icon: Icons.fingerprint,
+        );
+      }
+
+      final types = await _auth.getAvailableBiometrics();
+      if (!canCheck || types.isEmpty) {
+        return const BiometricDescriptor(
+          capability: BiometricCapability.notEnrolled,
+          label: 'Fingerprint / Face',
+          icon: Icons.fingerprint,
+        );
+      }
+
+      final isIOS = !kIsWeb && Platform.isIOS;
+      // Reject weak-only biometrics on Android (Class 2 / weak face unlock).
+      if (!isIOS &&
+          types.contains(BiometricType.weak) &&
+          !types.contains(BiometricType.strong) &&
+          !types.contains(BiometricType.fingerprint)) {
+        return const BiometricDescriptor(
+          capability: BiometricCapability.weakOnly,
+          label: 'Weak face unlock',
+          icon: Icons.face_rounded,
+        );
+      }
+
+      if (isIOS && types.contains(BiometricType.face)) {
+        return const BiometricDescriptor(
+          capability: BiometricCapability.available,
+          label: 'Face ID',
+          icon: Icons.face_rounded,
+        );
+      }
+      if (isIOS && types.contains(BiometricType.fingerprint)) {
+        return const BiometricDescriptor(
+          capability: BiometricCapability.available,
+          label: 'Touch ID',
+          icon: Icons.fingerprint,
+        );
+      }
+      if (types.contains(BiometricType.fingerprint) ||
+          types.contains(BiometricType.strong)) {
+        return const BiometricDescriptor(
+          capability: BiometricCapability.available,
+          label: 'Fingerprint',
+          icon: Icons.fingerprint,
+        );
+      }
+      if (types.contains(BiometricType.face)) {
+        return const BiometricDescriptor(
+          capability: BiometricCapability.available,
+          label: 'Face unlock',
+          icon: Icons.face_rounded,
+        );
+      }
+
+      return const BiometricDescriptor(
+        capability: BiometricCapability.available,
+        label: 'Biometrics',
+        icon: Icons.fingerprint,
+      );
     } catch (_) {
-      return false;
+      return const BiometricDescriptor(
+        capability: BiometricCapability.unavailable,
+        label: 'Biometrics',
+        icon: Icons.fingerprint,
+      );
     }
+  }
+
+  Future<bool> canUseBiometrics() async {
+    final desc = await describeBiometrics();
+    return desc.capability == BiometricCapability.available;
   }
 
   Future<bool> isBiometricEnabled() async =>
       (await _store.read(key: _kBio)) == '1';
 
-  Future<void> setBiometricEnabled(bool value) =>
-      _store.write(key: _kBio, value: value ? '1' : '0');
+  Future<void> setBiometricEnabled(bool value) async {
+    await _store.write(key: _kBio, value: value ? '1' : '0');
+    if (value) {
+      await _invokeSafe<bool>('createBiometricKey');
+    } else {
+      await _invokeSafe<bool>('deleteBiometricKey');
+    }
+  }
 
-  Future<bool> authenticateBiometric() async {
+  /// Checks whether the Keystore biometric key is still valid (not invalidated
+  /// by a newly enrolled or removed fingerprint/face). If invalidated, turns
+  /// biometrics off automatically and returns false.
+  Future<bool> verifyBiometricKeyStillValid() async {
+    if (!await isBiometricEnabled()) return false;
+    if (kIsWeb || !Platform.isAndroid) return true;
+    final valid = await _invokeSafe<bool>('isBiometricKeyValid') ?? true;
+    if (!valid) {
+      await setBiometricEnabled(false);
+    }
+    return valid;
+  }
+
+  Future<BiometricPromptResult> authenticateBiometric({
+    String reason = 'Unlock BizApp',
+  }) async {
+    if (_promptInFlight) return BiometricPromptResult.cancelled;
+    _promptInFlight = true;
     try {
-      return await _auth.authenticate(
-        localizedReason: 'Unlock BizApp',
+      final stillValid = await verifyBiometricKeyStillValid();
+      if (!stillValid && await isBiometricEnabled()) {
+        return BiometricPromptResult.invalidated;
+      }
+
+      final ok = await _auth.authenticate(
+        localizedReason: reason,
         options: const AuthenticationOptions(
           biometricOnly: true,
           stickyAuth: true,
         ),
       );
+      return ok
+          ? BiometricPromptResult.success
+          : BiometricPromptResult.cancelled;
+    } on PlatformException catch (e) {
+      if (e.code == auth_error.lockedOut) {
+        return BiometricPromptResult.lockedOutTemp;
+      }
+      if (e.code == auth_error.permanentlyLockedOut) {
+        return BiometricPromptResult.lockedOutPerm;
+      }
+      if (e.code == auth_error.notEnrolled ||
+          e.code == auth_error.notAvailable ||
+          e.code == auth_error.passcodeNotSet) {
+        return BiometricPromptResult.error;
+      }
+      return BiometricPromptResult.cancelled;
     } catch (_) {
-      return false;
+      return BiometricPromptResult.error;
+    } finally {
+      _promptInFlight = false;
+    }
+  }
+
+  // --- native platform helpers ---------------------------------------------
+  Future<void> setSecureScreen(bool enabled) async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    await _invokeSafe<bool>('setSecureFlag', {'enabled': enabled});
+  }
+
+  Future<void> openSecuritySettings() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    await _invokeSafe<bool>('openSecuritySettings');
+  }
+
+  @visibleForTesting
+  Future<T?> invokeChannelForTest<T>(String method, [dynamic args]) =>
+      _invokeSafe<T>(method, args);
+
+  Future<T?> _invokeSafe<T>(String method, [dynamic args]) async {
+    try {
+      return await _channel.invokeMethod<T>(method, args);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -156,7 +372,8 @@ class SecurityService {
   }
 
   Future<List<int>> _derive(String pin, List<int> salt) async {
-    final key = await _pbkdf2.deriveKeyFromPassword(password: pin, nonce: salt);
+    final key =
+        await _pbkdf2.deriveKeyFromPassword(password: pin, nonce: salt);
     return key.extractBytes();
   }
 

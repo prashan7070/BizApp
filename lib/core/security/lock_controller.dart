@@ -1,6 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum LockStatus { needsOnboarding, needsSetup, locked, unlocked }
+enum LockStatus {
+  needsOnboarding,
+  needsSetup,
+  locked,
+  unlocking,
+  unlocked,
+  lockedOut,
+}
 
 /// Set in main() once we know whether onboarding and a PIN already exist.
 final initialLockStatusProvider =
@@ -11,6 +18,24 @@ class LockController extends Notifier<LockStatus> {
   LockStatus build() => ref.watch(initialLockStatusProvider);
 
   void finishOnboarding() => state = LockStatus.needsSetup;
+
+  void beginUnlocking() {
+    if (state == LockStatus.locked) {
+      state = LockStatus.unlocking;
+    }
+  }
+
+  void cancelUnlocking() {
+    if (state == LockStatus.unlocking) {
+      state = LockStatus.locked;
+    }
+  }
+
+  void markLockedOut() {
+    if (state != LockStatus.unlocked) {
+      state = LockStatus.lockedOut;
+    }
+  }
 
   void unlock() => state = LockStatus.unlocked;
 

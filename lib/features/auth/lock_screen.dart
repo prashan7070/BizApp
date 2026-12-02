@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../core/security/lock_controller.dart';
+import '../../core/security/security_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_background.dart';
 
@@ -57,7 +58,8 @@ class _LockScreenState extends ConsumerState<LockScreen>
     final enabled = await sec.isBiometricEnabled();
     if (!mounted) return;
     setState(() => _bioAvailable = enabled);
-    if (enabled && await sec.authenticateBiometric()) {
+    if (enabled &&
+        await sec.authenticateBiometric() == BiometricPromptResult.success) {
       ref.read(lockProvider.notifier).unlock();
     }
   }

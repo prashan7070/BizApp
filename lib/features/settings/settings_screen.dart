@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../core/security/lock_controller.dart';
+import '../../core/security/security_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
@@ -39,7 +40,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _toggleBio(bool value) async {
     final s = ref.read(securityServiceProvider);
     // Prove it's really the owner before turning biometrics on.
-    if (value && !await s.authenticateBiometric()) return;
+    if (value &&
+        await s.authenticateBiometric() != BiometricPromptResult.success) {
+      return;
+    }
     await s.setBiometricEnabled(value);
     if (mounted) setState(() => _bioOn = value);
   }
