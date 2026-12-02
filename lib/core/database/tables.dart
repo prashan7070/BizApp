@@ -205,6 +205,20 @@ class PayrollRuns extends Table {
 }
 
 // ---------------------------------------------------------------------------
+// Business profile
+// ---------------------------------------------------------------------------
+class BusinessSettings extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get businessName =>
+      text().withDefault(const Constant('My Business'))();
+  TextColumn get address => text().nullable()();
+  TextColumn get phone => text().nullable()();
+  TextColumn get taxId => text().nullable()();
+  TextColumn get currencySymbol =>
+      text().withDefault(const Constant('Rs'))();
+}
+
+// ---------------------------------------------------------------------------
 // Security trail
 // ---------------------------------------------------------------------------
 @TableIndex(name: 'idx_audit_at', columns: {#at})

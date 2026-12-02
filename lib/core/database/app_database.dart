@@ -8,6 +8,7 @@ import 'package:sqlcipher_flutter_libs/sqlcipher_flutter_libs.dart';
 import 'package:sqlite3/open.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../../core/utils/money.dart';
 import '../../features/finance/finance_logic.dart';
 import '../../features/purchases/purchases_logic.dart';
 import '../../features/team/team_logic.dart';
@@ -63,6 +64,7 @@ class CustomerBalance {
   Expenses,
   Attendance,
   PayrollRuns,
+  BusinessSettings,
   AuditLogs,
 ])
 class AppDatabase extends _$AppDatabase {
@@ -74,13 +76,14 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
           await _seedDefaultExpenseCategories();
+          await _seedDefaultBusinessSettings();
         },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
@@ -95,6 +98,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) {
             await m.createTable(attendance);
             await m.createTable(payrollRuns);
+          }
+          if (from < 5) {
+            await m.createTable(businessSettings);
+            await _seedDefaultBusinessSettings();
           }
         },
         beforeOpen: (details) async {
@@ -119,6 +126,55 @@ class AppDatabase extends _$AppDatabase {
         mode: InsertMode.insertOrIgnore,
       );
     }
+  }
+
+  Future<void> _seedDefaultBusinessSettings() async {
+    final existing = await (select(businessSettings)..limit(1)).get();
+    if (existing.isEmpty) {
+      await into(businessSettings).insert(BusinessSettingsCompanion.insert());
+    }
+  }
+
+  Stream<BusinessSetting?> watchBusinessSettings() {
+    return (select(businessSettings)..limit(1)).watchSingleOrNull();
+  }
+
+  Future<BusinessSetting?> getBusinessSettings() {
+    return (select(businessSettings)..limit(1)).getSingleOrNull();
+  }
+
+  Future<void> saveBusinessSettings({
+    required String businessName,
+    String? address,
+    String? phone,
+    String? taxId,
+    required String currencySymbol,
+  }) {
+    return transaction(() async {
+      final existing = await getBusinessSettings();
+      if (existing == null) {
+        await into(businessSettings).insert(BusinessSettingsCompanion.insert(
+          businessName: Value(businessName),
+          address: Value(address),
+          phone: Value(phone),
+          taxId: Value(taxId),
+          currencySymbol: Value(currencySymbol),
+        ));
+      } else {
+        await (update(businessSettings)
+              ..where((b) => b.id.equals(existing.id)))
+            .write(BusinessSettingsCompanion(
+          businessName: Value(businessName),
+          address: Value(address),
+          phone: Value(phone),
+          taxId: Value(taxId),
+          currencySymbol: Value(currencySymbol),
+        ));
+      }
+      Money.symbol = currencySymbol;
+      await audit('business.update', 'business_settings', existing?.id,
+          detail: businessName);
+    });
   }
 
   // -------------------------------------------------------------------------

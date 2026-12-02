@@ -9,6 +9,7 @@ import 'core/database/demo_seeder.dart';
 import 'core/providers.dart';
 import 'core/security/lock_controller.dart';
 import 'core/security/security_service.dart';
+import 'core/utils/money.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +20,11 @@ Future<void> main() async {
 
   // Sample data only in debug builds, never in a release build.
   if (kDebugMode) await DemoSeeder(db).seedIfEmpty();
+
+  final biz = await db.getBusinessSettings();
+  if (biz != null && biz.currencySymbol.trim().isNotEmpty) {
+    Money.symbol = biz.currencySymbol.trim();
+  }
 
   final hasPin = await security.hasPin();
 
