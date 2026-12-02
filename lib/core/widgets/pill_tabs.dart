@@ -20,6 +20,7 @@ class PillTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
     final selectedBg = onDark ? Colors.white : AppColors.ink;
     final selectedFg = onDark ? AppColors.ink : Colors.white;
     final idleFg = onDark ? Colors.white70 : AppColors.muted;
@@ -36,8 +37,10 @@ class PillTabs extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onChanged(i),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
+                  duration: reduced
+                      ? Duration.zero
+                      : const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
                   height: 40,
                   margin: const EdgeInsets.symmetric(horizontal: 2),
                   alignment: Alignment.center,

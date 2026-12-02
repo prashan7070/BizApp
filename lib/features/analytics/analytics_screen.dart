@@ -150,7 +150,7 @@ final _topCustomersProvider = StreamProvider<List<_TopCustomer>>((ref) {
   });
 });
 
-class _ChartCard extends StatelessWidget {
+class _ChartCard extends StatefulWidget {
   const _ChartCard({
     required this.summary,
     required this.period,
@@ -162,7 +162,54 @@ class _ChartCard extends StatelessWidget {
   final ValueChanged<int> onPeriod;
 
   @override
+  State<_ChartCard> createState() => _ChartCardState();
+}
+
+class _ChartCardState extends State<_ChartCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim;
+  bool _played = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_played) {
+      _played = true;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _anim.value = 1.0;
+      } else {
+        _anim.forward();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
+
+  double _barFactor(int i, int total) {
+    if (_anim.value >= 1.0 || total <= 1) return _anim.value;
+    // 30 ms stagger across 500 ms total
+    final start = ((i * 0.06).clamp(0.0, 0.45));
+    final t = ((_anim.value - start) / (1.0 - start)).clamp(0.0, 1.0);
+    return Curves.easeOutCubic.transform(t);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final summary = widget.summary;
+    final period = widget.period;
     final delta = summary.revenueDeltaPct;
     final maxV = summary.bars.fold<int>(0, (m, b) => b.valueMinor > m ? b.valueMinor : m);
     final peak = summary.bars.indexWhere((b) => b.valueMinor == maxV && maxV > 0);
@@ -176,7 +223,7 @@ class _ChartCard extends StatelessWidget {
             onDark: true,
             labels: [for (final p in Period.values) p.label],
             index: period.index,
-            onChanged: onPeriod,
+            onChanged: widget.onPeriod,
           ),
           const SizedBox(height: 16),
           Row(
@@ -210,64 +257,69 @@ class _ChartCard extends StatelessWidget {
                 ? const Center(
                     child: Text('No sales in this period yet',
                         style: TextStyle(color: Colors.white54)))
-                : BarChart(
-                    BarChartData(
-                      maxY: maxV * 1.25,
-                      gridData: const FlGridData(show: false),
-                      borderData: FlBorderData(show: false),
-                      titlesData: FlTitlesData(
-                        leftTitles: const AxisTitles(),
-                        topTitles: const AxisTitles(),
-                        rightTitles: const AxisTitles(),
-                        bottomTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            reservedSize: 28,
-                            getTitlesWidget: (v, _) => Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Text(summary.bars[v.toInt()].label,
-                                  style: const TextStyle(
-                                      color: Colors.white54, fontSize: 11)),
+                : AnimatedBuilder(
+                    animation: _anim,
+                    builder: (_, __) => BarChart(
+                      BarChartData(
+                        maxY: maxV * 1.25,
+                        gridData: const FlGridData(show: false),
+                        borderData: FlBorderData(show: false),
+                        titlesData: FlTitlesData(
+                          leftTitles: const AxisTitles(),
+                          topTitles: const AxisTitles(),
+                          rightTitles: const AxisTitles(),
+                          bottomTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              reservedSize: 28,
+                              getTitlesWidget: (v, _) => Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(summary.bars[v.toInt()].label,
+                                    style: const TextStyle(
+                                        color: Colors.white54, fontSize: 11)),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      barTouchData: BarTouchData(
-                        touchTooltipData: BarTouchTooltipData(
-                          getTooltipColor: (_) => Colors.white,
-                          getTooltipItem: (g, _, rod, __) => BarTooltipItem(
-                            Money.format(rod.toY.round(), compact: true),
-                            const TextStyle(
-                                color: AppColors.ink,
-                                fontWeight: FontWeight.w600),
+                        barTouchData: BarTouchData(
+                          touchTooltipData: BarTouchTooltipData(
+                            getTooltipColor: (_) => Colors.white,
+                            getTooltipItem: (g, _, rod, __) => BarTooltipItem(
+                              Money.format(rod.toY.round(), compact: true),
+                              const TextStyle(
+                                  color: AppColors.ink,
+                                  fontWeight: FontWeight.w600),
+                            ),
                           ),
                         ),
-                      ),
-                      barGroups: [
-                        for (var i = 0; i < summary.bars.length; i++)
-                          BarChartGroupData(
-                            x: i,
-                            showingTooltipIndicators: i == peak ? [0] : [],
-                            barRods: [
-                              BarChartRodData(
-                                toY: summary.bars[i].valueMinor.toDouble(),
-                                width: summary.bars.length > 8 ? 12 : 28,
-                                borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(6)),
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    i == peak
-                                        ? AppColors.lime
-                                        : AppColors.limeDeep,
-                                    AppColors.ink,
-                                  ],
+                        barGroups: [
+                          for (var i = 0; i < summary.bars.length; i++)
+                            BarChartGroupData(
+                              x: i,
+                              showingTooltipIndicators:
+                                  (i == peak && _anim.value >= 0.95) ? [0] : [],
+                              barRods: [
+                                BarChartRodData(
+                                  toY: summary.bars[i].valueMinor.toDouble() *
+                                      _barFactor(i, summary.bars.length),
+                                  width: summary.bars.length > 8 ? 12 : 28,
+                                  borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(6)),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      i == peak
+                                          ? AppColors.lime
+                                          : AppColors.limeDeep,
+                                      AppColors.ink,
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                      ],
+                              ],
+                            ),
+                        ],
+                      ),
                     ),
                   ),
           ),

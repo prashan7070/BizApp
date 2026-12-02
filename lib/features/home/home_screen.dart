@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/pill_tabs.dart';
 import '../../core/widgets/stat_tile.dart';
 import '../analytics/analytics_logic.dart';
@@ -79,8 +80,13 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: StatTile(
-                      value: '${summary?.orders ?? 0}', label: 'Orders'),
+                  child: AnimatedCounter(
+                    value: summary?.orders ?? 0,
+                    builder: (_, val) => StatTile(
+                      value: '$val',
+                      label: 'Orders',
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -136,60 +142,64 @@ class HomeScreen extends ConsumerWidget {
                     message: 'Products running low will be listed here.')
                 : Column(
                     children: [
-                      for (final p in low)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: TileCard(
-                            onTap: () => context.push('/inventory'),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(p.name,
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.w600)),
-                                      Text('Reorder at ${p.reorderLevel}',
-                                          style: const TextStyle(
-                                              fontSize: 12,
-                                              color: AppColors.muted)),
-                                    ],
-                                  ),
-                                ),
-                                StatusChip(
-                                  label: p.stockQty == 0
-                                      ? 'Out of stock'
-                                      : '${p.stockQty} left',
-                                  color: p.stockQty == 0
-                                      ? AppColors.negative
-                                      : AppColors.warning,
-                                ),
-                                const SizedBox(width: 8),
-                                TextButton(
-                                  onPressed: () => context
-                                      .push('/purchases/new?productId=${p.id}'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.ink,
-                                    backgroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 6),
-                                    minimumSize: const Size(48, 32),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.padded,
-                                    shape: const StadiumBorder(
-                                      side: BorderSide(color: AppColors.line),
+                      for (var i = 0; i < low.length; i++)
+                        StaggeredEntrance(
+                          index: i,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: TileCard(
+                              onTap: () => context.push('/inventory'),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(low[i].name,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w600)),
+                                        Text(
+                                            'Reorder at ${low[i].reorderLevel}',
+                                            style: const TextStyle(
+                                                fontSize: 12,
+                                                color: AppColors.muted)),
+                                      ],
                                     ),
                                   ),
-                                  child: const Text(
-                                    'Reorder',
-                                    style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600),
+                                  StatusChip(
+                                    label: low[i].stockQty == 0
+                                        ? 'Out of stock'
+                                        : '${low[i].stockQty} left',
+                                    color: low[i].stockQty == 0
+                                        ? AppColors.negative
+                                        : AppColors.warning,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 8),
+                                  TextButton(
+                                    onPressed: () => context.push(
+                                        '/purchases/new?productId=${low[i].id}'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.ink,
+                                      backgroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 6),
+                                      minimumSize: const Size(48, 32),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                      shape: const StadiumBorder(
+                                        side: BorderSide(color: AppColors.line),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Reorder',
+                                      style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),

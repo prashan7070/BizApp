@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,20 +17,38 @@ class LockScreen extends ConsumerStatefulWidget {
   ConsumerState<LockScreen> createState() => _LockScreenState();
 }
 
-class _LockScreenState extends ConsumerState<LockScreen> {
+class _LockScreenState extends ConsumerState<LockScreen>
+    with SingleTickerProviderStateMixin {
   static const _len = 6;
   String _pin = '';
   String? _firstEntry; // during setup
   String? _error;
   bool _busy = false;
   bool _bioAvailable = false;
+  late final AnimationController _shake;
 
   bool get _setup => ref.read(lockProvider) == LockStatus.needsSetup;
 
   @override
   void initState() {
     super.initState();
+    _shake = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 250),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _tryBiometric());
+  }
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
+  }
+
+  void _triggerShake() {
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _shake.forward(from: 0);
+    }
   }
 
   Future<void> _tryBiometric() async {
@@ -91,6 +111,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       return;
     }
     HapticFeedback.heavyImpact();
+    _triggerShake();
     setState(() {
       _error = result.message;
       _pin = '';
@@ -124,21 +145,29 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: AppColors.muted)),
               const SizedBox(height: 32),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < _len; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 120),
-                      margin: const EdgeInsets.symmetric(horizontal: 7),
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: i < _pin.length ? AppColors.ink : AppColors.line,
+              AnimatedBuilder(
+                animation: _shake,
+                builder: (_, child) {
+                  final dx = math.sin(_shake.value * math.pi * 4) * 10;
+                  return Transform.translate(offset: Offset(dx, 0), child: child);
+                },
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < _len; i++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 120),
+                        margin: const EdgeInsets.symmetric(horizontal: 7),
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color:
+                              i < _pin.length ? AppColors.ink : AppColors.line,
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
               SizedBox(
                 height: 48,
