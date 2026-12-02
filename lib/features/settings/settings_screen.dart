@@ -8,9 +8,9 @@ import '../../core/security/lock_controller.dart';
 import '../../core/security/security_service.dart';
 import '../../core/security/step_up_auth.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
-import '../auth/onboarding_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -100,6 +100,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       useSafeArea: true,
       builder: (_) => const _ChangePinSheet(),
     );
+  }
+
+  Future<void> _logout() async {
+    final ok = await requireAuth(
+      context,
+      ref,
+      'Confirm before logging out',
+    );
+    if (!ok || !mounted) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Log out & start fresh?'),
+        content: const Text(
+          'This will clear your PIN, fingerprint lock, and local business data '
+          'on this phone so you can set up a new account from scratch.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.negative,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    await ref.read(securityServiceProvider).resetForLogout();
+    await ref.read(databaseProvider).resetAllData();
+    Money.symbol = 'Rs';
+    if (!mounted) return;
+    context.go('/home');
+    ref.read(lockProvider.notifier).logout();
   }
 
   @override
@@ -256,18 +298,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: 10),
             TileCard(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const OnboardingScreen(isReplay: true),
-                ),
-              ),
+              onTap: _logout,
               child: const Row(
                 children: [
                   Expanded(
-                    child: Text('Replay intro',
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    child: Text(
+                      'Log out',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.negative,
+                      ),
+                    ),
                   ),
-                  Icon(Icons.play_circle_outline_rounded),
+                  Icon(Icons.logout_rounded, color: AppColors.negative),
                 ],
               ),
             ),

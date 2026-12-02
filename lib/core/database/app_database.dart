@@ -187,6 +187,32 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// Clears all user/business tables in one transaction and re-seeds defaults
+  /// so a new account can start brand new after logging out.
+  Future<void> resetAllData() async {
+    await transaction(() async {
+      await delete(auditLogs).go();
+      await delete(payrollRuns).go();
+      await delete(attendance).go();
+      await delete(expenses).go();
+      await delete(expenseCategories).go();
+      await delete(supplierPayments).go();
+      await delete(purchaseOrderItems).go();
+      await delete(purchaseOrders).go();
+      await delete(payments).go();
+      await delete(salesOrderItems).go();
+      await delete(salesOrders).go();
+      await delete(stockMovements).go();
+      await delete(products).go();
+      await delete(employees).go();
+      await delete(suppliers).go();
+      await delete(customers).go();
+      await delete(businessSettings).go();
+      await _seedDefaultExpenseCategories();
+      await _seedDefaultBusinessSettings();
+    });
+  }
+
   Stream<BusinessSetting?> watchBusinessSettings() {
     return (select(businessSettings)..limit(1)).watchSingleOrNull();
   }

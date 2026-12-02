@@ -132,6 +132,20 @@ class SecurityService {
     await prefs.setBool(_kOnboardingDone, true);
   }
 
+  /// Clears PIN, lockout, biometric preference, and onboarding state so the
+  /// user can start fresh with a new account and PIN.
+  Future<void> resetForLogout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kOnboardingDone);
+    await _store.delete(key: _kOnboardingDone);
+    await _store.delete(key: _kPinHash);
+    await _store.delete(key: _kPinSalt);
+    await _store.delete(key: _kFails);
+    await _store.delete(key: _kLockUntil);
+    await _store.delete(key: _kBio);
+    await _store.delete(key: _kAutoLock);
+  }
+
   // --- PIN -----------------------------------------------------------------
   Future<bool> hasPin() async => (await _store.read(key: _kPinHash)) != null;
 

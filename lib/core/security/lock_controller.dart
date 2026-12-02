@@ -42,6 +42,8 @@ class LockController extends Notifier<LockStatus> {
   void lock() {
     if (state == LockStatus.unlocked) state = LockStatus.locked;
   }
+
+  void logout() => state = LockStatus.needsOnboarding;
 }
 
 final lockProvider =

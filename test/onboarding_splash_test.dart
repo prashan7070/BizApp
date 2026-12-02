@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:bizapp/core/database/app_database.dart';
 import 'package:bizapp/core/providers.dart';
+import 'package:drift/native.dart';
 import 'package:bizapp/core/security/lock_controller.dart';
 import 'package:bizapp/core/security/security_service.dart';
 import 'package:bizapp/features/auth/onboarding_screen.dart';
@@ -41,6 +43,19 @@ class _MemStore extends FlutterSecureStorage {
     } else {
       data[key] = value;
     }
+  }
+
+  @override
+  Future<void> delete({
+    required String key,
+    IOSOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    MacOsOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    data.remove(key);
   }
 }
 
@@ -184,5 +199,36 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Get started'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('Logout clears PIN, onboarding flag, and DB data back to onboarding',
+      () async {
+    final store = _MemStore();
+    final sec = SecurityService(storage: store);
+    await sec.setOnboardingDone();
+    await sec.setPin('1234');
+    expect(await sec.hasPin(), isTrue);
+    expect(await sec.isOnboardingDone(), isTrue);
+
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.addCustomer(name: 'Test Customer');
+    expect(await db.select(db.customers).get(), hasLength(1));
+
+    final container = ProviderContainer(
+      overrides: [
+        initialLockStatusProvider.overrideWithValue(LockStatus.unlocked),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await sec.resetForLogout();
+    await db.resetAllData();
+    container.read(lockProvider.notifier).logout();
+
+    expect(await sec.hasPin(), isFalse);
+    expect(await sec.isOnboardingDone(), isFalse);
+    expect(await db.select(db.customers).get(), isEmpty);
+    expect(container.read(lockProvider), LockStatus.needsOnboarding);
   });
 }
