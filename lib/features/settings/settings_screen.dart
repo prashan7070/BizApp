@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/providers.dart';
 import '../../core/security/lock_controller.dart';
@@ -214,6 +215,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               const SizedBox(height: 10),
             ],
+            TileCard(
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Simple navigation bar',
+                            style: TextStyle(fontWeight: FontWeight.w600)),
+                        Text(
+                          'Use a solid bar instead of frosted glass for smoother scrolling on older phones.',
+                          style:
+                              TextStyle(fontSize: 12, color: AppColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch(
+                    value: ref.watch(simpleNavBarProvider),
+                    onChanged: (v) async {
+                      ref.read(simpleNavBarProvider.notifier).state = v;
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setBool('simple_nav_bar_v1', v);
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
             TileCard(
               child: Row(
                 children: [

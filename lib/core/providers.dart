@@ -17,3 +17,6 @@ final switchAccountProvider =
     Provider<Future<void> Function(String accountId)>(
   (ref) => (_) async {},
 );
+
+/// Optional solid fallback for the bottom navigation bar on slower phones.
+final simpleNavBarProvider = StateProvider<bool>((ref) => false);

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'core/database/app_database.dart';
@@ -18,11 +19,13 @@ class _BootstrapResult {
     required this.db,
     required this.security,
     required this.initialStatus,
+    required this.simpleNavBar,
   });
 
   final AppDatabase db;
   final SecurityService security;
   final LockStatus initialStatus;
+  final bool simpleNavBar;
 }
 
 Future<void> main() async {
@@ -52,6 +55,8 @@ Future<AppDatabase> _openAccountDb(
 }
 
 Future<_BootstrapResult> _initializeApp() async {
+  final prefs = await SharedPreferences.getInstance();
+  final simpleNav = prefs.getBool('simple_nav_bar_v1') ?? false;
   final accountId = await SecurityService.getActiveAccountId();
   final loggedOut = await SecurityService.isLoggedOut();
   final security = SecurityService(accountId: accountId);
@@ -65,6 +70,7 @@ Future<_BootstrapResult> _initializeApp() async {
       initialStatus: onboardingDone
           ? LockStatus.needsSetup
           : LockStatus.needsOnboarding,
+      simpleNavBar: simpleNav,
     );
   }
 
@@ -77,6 +83,7 @@ Future<_BootstrapResult> _initializeApp() async {
     initialStatus: hasPin
         ? LockStatus.locked
         : (done ? LockStatus.needsSetup : LockStatus.needsOnboarding),
+    simpleNavBar: simpleNav,
   );
 }
 
@@ -106,6 +113,7 @@ class _BizAppBootstrapState extends State<_BizAppBootstrap> {
         db: newDb,
         security: newSec,
         initialStatus: current.initialStatus,
+        simpleNavBar: current.simpleNavBar,
       );
     });
   }
@@ -131,6 +139,7 @@ class _BizAppBootstrapState extends State<_BizAppBootstrap> {
         securityServiceProvider.overrideWithValue(ready.security),
         initialLockStatusProvider.overrideWithValue(ready.initialStatus),
         switchAccountProvider.overrideWithValue(_switchAccount),
+        simpleNavBarProvider.overrideWith((ref) => ready.simpleNavBar),
       ],
       child: const BizApp(),
     );
