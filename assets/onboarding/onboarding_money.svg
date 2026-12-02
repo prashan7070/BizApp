@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300" width="320" height="300"><ellipse cx="160" cy="276" rx="120" ry="10" fill="#0E0E10" opacity=".14"/>
+<g stroke="#0E0E10" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<rect x="40" y="52" width="224" height="178" rx="18" fill="#fff"/>
+<circle cx="62" cy="76" r="6" fill="#0E0E10"/><path d="M78 76h56" fill="none"/>
+<rect x="64" y="160" width="22" height="40" rx="6" fill="#fff"/><rect x="94" y="134" width="22" height="66" rx="6" fill="#FFD43B"/><rect x="124" y="148" width="22" height="52" rx="6" fill="#fff"/><rect x="154" y="108" width="22" height="92" rx="6" fill="#0E0E10"/><rect x="184" y="128" width="22" height="72" rx="6" fill="#fff"/><rect x="214" y="88" width="22" height="112" rx="6" fill="#8DE63C"/>
+<path d="M54 202H252" fill="none"/>
+<polyline points="75,156 105,130 135,142 165,104 195,118 225,80" fill="none" stroke-dasharray="1 0"/>
+<circle cx="225" cy="80" r="8" fill="#fff"/>
+<circle cx="258" cy="58" r="36" fill="#fff"/>
+<path d="M258 58V22A36 36 0 0 1 294 58Z" fill="#0E0E10"/>
+<path d="M258 58L294 58A36 36 0 0 1 270 92Z" fill="#8DE63C"/>
+<rect x="232" y="236" width="76" height="18" rx="9" fill="#FFD43B"/>
+<rect x="228" y="222" width="76" height="18" rx="9" fill="#FFD43B"/>
+<rect x="234" y="208" width="76" height="18" rx="9" fill="#FFD43B"/>
+<rect x="230" y="194" width="76" height="18" rx="9" fill="#FFD43B"/>
+</g></svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300" width="320" height="300"><ellipse cx="160" cy="276" rx="120" ry="10" fill="#0E0E10" opacity=".14"/>
+<g stroke="#0E0E10" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<rect x="34" y="188" width="150" height="82" rx="10" fill="#fff"/><path d="M34 214h150" fill="none"/><rect x="92" y="188" width="34" height="26" fill="#C8A8FF"/>
+<rect x="196" y="216" width="92" height="54" rx="10" fill="#8DE63C"/><path d="M196 236h92" fill="none"/>
+<rect x="62" y="104" width="132" height="84" rx="10" fill="#C8A8FF"/><path d="M62 128h132" fill="none"/>
+<rect x="82" y="140" width="64" height="36" rx="4" fill="#fff"/>
+<path d="M92 148v20M99 148v20M104 148v20M112 148v20M118 148v20M126 148v20M134 148v20" fill="none" stroke-width="2.5"/>
+</g>
+<rect x="44" y="148" width="170" height="24" fill="#FF4D4F" opacity=".14"/>
+<path d="M44 160H214" stroke="#FF4D4F" stroke-width="4" stroke-linecap="round"/>
+<g transform="rotate(8 250 110)" stroke="#0E0E10" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<polygon points="216,52 284,52 284,170 275,162 267,170 258,162 250,170 241,162 233,170 225,162 216,170" fill="#fff"/>
+<path d="M228 76h44M228 92h44M228 108h30" fill="none"/>
+<circle cx="250" cy="138" r="13" fill="#8DE63C"/><path d="M243.5 138l4.5 4.5 8.5-9.5" fill="none"/>
+</g>
+<g stroke="#0E0E10" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="78" cy="72" r="25" fill="#fff"/><circle cx="78" cy="72" r="13" fill="#FFD43B"/><path d="M78 66v12M72 72h12" fill="none"/></g></svg>
