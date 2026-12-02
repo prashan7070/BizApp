@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/error_codes.dart' as auth_error;
 import 'package:local_auth/local_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class PinCheck {
   const PinCheck({required this.ok, this.lockedFor, this.attemptsLeft = 0});
@@ -119,11 +120,17 @@ class SecurityService {
   }
 
   // --- onboarding ----------------------------------------------------------
-  Future<bool> isOnboardingDone() async =>
-      (await _store.read(key: _kOnboardingDone)) == '1';
+  Future<bool> isOnboardingDone() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_kOnboardingDone) == true) return true;
+    // Backwards compatibility for installs that wrote the flag earlier.
+    return (await _store.read(key: _kOnboardingDone)) == '1';
+  }
 
-  Future<void> setOnboardingDone() =>
-      _store.write(key: _kOnboardingDone, value: '1');
+  Future<void> setOnboardingDone() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kOnboardingDone, true);
+  }
 
   // --- PIN -----------------------------------------------------------------
   Future<bool> hasPin() async => (await _store.read(key: _kPinHash)) != null;

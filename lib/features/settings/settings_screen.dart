@@ -10,6 +10,7 @@ import '../../core/security/step_up_auth.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
+import '../auth/onboarding_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -250,6 +251,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         style: TextStyle(fontWeight: FontWeight.w600)),
                   ),
                   Icon(Icons.lock_outline_rounded),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            TileCard(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const OnboardingScreen(isReplay: true),
+                ),
+              ),
+              child: const Row(
+                children: [
+                  Expanded(
+                    child: Text('Replay intro',
+                        style: TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                  Icon(Icons.play_circle_outline_rounded),
                 ],
               ),
             ),

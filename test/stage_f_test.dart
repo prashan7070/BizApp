@@ -17,20 +17,28 @@ void main() {
       ),
     );
 
-    expect(find.text('Turn ideas\ninto progress'), findsOneWidget);
+    expect(find.text('SELL FASTER,'), findsOneWidget);
+    expect(find.text('STOCK SMARTER'), findsOneWidget);
     expect(find.text('Next'), findsOneWidget);
 
     await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-    expect(find.text('Every number\nin one place'), findsOneWidget);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('KNOW YOUR'), findsOneWidget);
+    expect(find.text('NUMBERS DAILY'), findsOneWidget);
 
     await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bank-grade\nlocal security'), findsOneWidget);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('YOUR DATA'), findsOneWidget);
+    expect(find.text('STAYS YOURS'), findsOneWidget);
     expect(find.text('Get started'), findsOneWidget);
 
     await tester.tap(find.text('Get started'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     expect(completed, isTrue);
   });
 
