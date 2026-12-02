@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
@@ -9,48 +11,169 @@ class NavDestination {
   final String label;
 }
 
-/// The black floating pill navigation from the reference screens.
+/// Liquid-glass floating bottom navigation bar with a sliding indicator pill
+/// and a solid high-contrast / low-end device fallback.
 class FloatingNavBar extends StatelessWidget {
   const FloatingNavBar({
     super.key,
     required this.destinations,
     required this.index,
     required this.onTap,
+    this.simple = false,
   });
 
   final List<NavDestination> destinations;
   final int index;
   final ValueChanged<int> onTap;
+  final bool simple;
 
   @override
   Widget build(BuildContext context) {
+    final highContrast = MediaQuery.highContrastOf(context);
+    final useSolid = simple || highContrast;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+
+    final shadows = [
+      BoxShadow(
+        color: AppColors.ink.withValues(alpha: 0.20),
+        blurRadius: 32,
+        offset: const Offset(0, 12),
+      ),
+      BoxShadow(
+        color: AppColors.ink.withValues(alpha: 0.08),
+        blurRadius: 6,
+        offset: const Offset(0, 2),
+      ),
+    ];
+
+    final pillBody = LayoutBuilder(
+      builder: (context, constraints) {
+        final count = destinations.isEmpty ? 1 : destinations.length;
+        final slotWidth = constraints.maxWidth / count;
+        final indicatorLeft =
+            slotWidth * index + (slotWidth - 60) / 2;
+
+        return Stack(
+          alignment: Alignment.centerLeft,
+          children: [
+            // Inner top & bottom highlights for the glass edge.
+            if (!useSolid) ...[
+              Positioned(
+                top: 0,
+                left: 24,
+                right: 24,
+                child: Container(
+                  height: 1,
+                  color: Colors.white.withValues(alpha: 0.90),
+                ),
+              ),
+              Positioned(
+                bottom: 0,
+                left: 24,
+                right: 24,
+                child: Container(
+                  height: 1,
+                  color: Colors.white.withValues(alpha: 0.30),
+                ),
+              ),
+            ],
+            // Sliding selected indicator pill (60 x 50 dp, radius 25).
+            AnimatedPositioned(
+              duration: reduce
+                  ? Duration.zero
+                  : const Duration(milliseconds: 250),
+              curve: Curves.easeOutCubic,
+              left: indicatorLeft,
+              top: (66 - 50) / 2,
+              width: 60,
+              height: 50,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.86),
+                  borderRadius: BorderRadius.circular(25),
+                  border: Border(
+                    top: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.95),
+                      width: 1,
+                    ),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.ink.withValues(alpha: 0.14),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                for (var i = 0; i < destinations.length; i++)
+                  Expanded(
+                    child: _Item(
+                      destination: destinations[i],
+                      selected: i == index,
+                      onTap: () => onTap(i),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+
+    final decoration = useSolid
+        ? BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.94),
+            borderRadius: BorderRadius.circular(33),
+            border: Border.all(color: AppColors.line, width: 1),
+          )
+        : BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.68),
+                Colors.white.withValues(alpha: 0.44),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(33),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.70),
+              width: 1,
+            ),
+          );
+
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(28, 0, 28, 12),
-        child: Container(
-          height: 68,
-          decoration: BoxDecoration(
-            color: const Color(0xFF132019),
-            borderRadius: BorderRadius.circular(34),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              for (var i = 0; i < destinations.length; i++)
-                _Item(
-                  destination: destinations[i],
-                  selected: i == index,
-                  onTap: () => onTap(i),
-                ),
-            ],
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+        child: RepaintBoundary(
+          child: Container(
+            height: 66,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(33),
+              boxShadow: shadows,
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(33),
+              child: useSolid
+                  ? Container(
+                      height: 66,
+                      decoration: decoration,
+                      child: pillBody,
+                    )
+                  : BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                      child: Container(
+                        height: 66,
+                        decoration: decoration,
+                        child: pillBody,
+                      ),
+                    ),
+            ),
           ),
         ),
       ),
@@ -71,7 +194,6 @@ class _Item extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       button: true,
       selected: selected,
@@ -80,24 +202,19 @@ class _Item extends StatelessWidget {
         message: destination.label,
         child: InkResponse(
           onTap: onTap,
-          radius: 34,
-          child: AnimatedContainer(
-            duration: reduce
-                ? Duration.zero
-                : const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            width: selected ? 68 : 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: selected ? AppColors.lime : Colors.transparent,
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: Icon(
-              selected
-                  ? (destination.activeIcon ?? destination.icon)
-                  : destination.icon,
-              size: 24,
-              color: selected ? const Color(0xFF132019) : Colors.white54,
+          radius: 30,
+          child: SizedBox(
+            height: 66,
+            child: Center(
+              child: Icon(
+                selected
+                    ? (destination.activeIcon ?? destination.icon)
+                    : destination.icon,
+                size: 24,
+                color: selected
+                    ? AppColors.navActive
+                    : AppColors.ink.withValues(alpha: 0.78),
+              ),
             ),
           ),
         ),

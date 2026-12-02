@@ -16,4 +16,5 @@ class AppColors {
   static const negative = Color(0xFFE5484D);
   static const warning = Color(0xFFE59A1B);
   static const muted = Color(0xFF7D838D);
+  static const navActive = Color(0xFF1E8A3F);
 }
