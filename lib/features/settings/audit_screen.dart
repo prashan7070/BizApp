@@ -53,7 +53,7 @@ class AuditScreen extends ConsumerWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(l.action,
+                                      Text(_friendlyAction(l.action),
                                           style: const TextStyle(
                                               fontWeight: FontWeight.w600)),
                                       if (l.detail != null)
@@ -80,3 +80,14 @@ class AuditScreen extends ConsumerWidget {
     );
   }
 }
+
+String _friendlyAction(String action) => switch (action) {
+      'auth.unlock.biometric' => 'Unlocked with biometrics',
+      'auth.unlock.pin' => 'Unlocked with PIN',
+      'auth.fail' => 'Failed PIN attempt',
+      'auth.lockout' => 'Locked out after failed PINs',
+      'auth.biometric.enabled' => 'Biometric unlock enabled',
+      'auth.biometric.disabled' => 'Biometric unlock disabled',
+      'auth.pin.changed' => 'PIN changed',
+      _ => action,
+    };
