@@ -252,19 +252,21 @@ class _RevenueHeroCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         borderRadius: BorderRadius.circular(24),
         onTap: onTap,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: Ink(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [_forestGreen, _forestDark],
-              ),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [_forestGreen, _forestDark],
             ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
             child: Stack(
               children: [
                 Positioned(
@@ -404,8 +406,9 @@ class _KpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
     return Material(
-      color: Colors.white,
+      color: dark ? AppColors.darkSurface : Colors.white,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -414,7 +417,7 @@ class _KpiCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _cardBorder),
+            border: Border.all(color: dark ? AppColors.darkLine : _cardBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -423,16 +426,20 @@ class _KpiCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: iconBg,
+                  color: dark ? iconColor.withValues(alpha: 0.18) : iconBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: iconColor, size: 19),
+                child: Icon(
+                  icon,
+                  color: dark ? AppColors.lime : iconColor,
+                  size: 19,
+                ),
               ),
               const SizedBox(height: 14),
               Text(
                 label,
-                style: const TextStyle(
-                  color: AppColors.muted,
+                style: TextStyle(
+                  color: dark ? AppColors.darkMuted : AppColors.muted,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.8,
@@ -455,8 +462,8 @@ class _KpiCard extends StatelessWidget {
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.muted,
+                style: TextStyle(
+                  color: dark ? AppColors.darkMuted : AppColors.muted,
                   fontSize: 12,
                 ),
               ),
@@ -687,12 +694,15 @@ class _StockAlertCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
     final critical = product.stockQty <= 3;
-    final badgeBg = critical ? _redSoft : _amberSoft;
+    final badgeBg = dark
+        ? (critical ? AppColors.negative : _amberInk).withValues(alpha: 0.18)
+        : (critical ? _redSoft : _amberSoft);
     final badgeColor = critical ? AppColors.negative : _amberInk;
 
     return Material(
-      color: Colors.white,
+      color: dark ? AppColors.darkSurface : Colors.white,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -701,7 +711,7 @@ class _StockAlertCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _cardBorder),
+            border: Border.all(color: dark ? AppColors.darkLine : _cardBorder),
           ),
           child: Column(
             children: [
@@ -741,9 +751,9 @@ class _StockAlertCard extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           'Reorder at ${product.reorderLevel} units',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
-                            color: AppColors.muted,
+                            color: dark ? AppColors.darkMuted : AppColors.muted,
                           ),
                         ),
                       ],
@@ -751,7 +761,10 @@ class _StockAlertCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const Divider(height: 22, color: Color(0xFFEEF1EF)),
+              Divider(
+                height: 22,
+                color: dark ? AppColors.darkLine : const Color(0xFFEEF1EF),
+              ),
               Row(
                 children: [
                   Text(
@@ -768,8 +781,8 @@ class _StockAlertCard extends StatelessWidget {
                   FilledButton(
                     onPressed: onReorder,
                     style: FilledButton.styleFrom(
-                      backgroundColor: _cardDark,
-                      foregroundColor: Colors.white,
+                      backgroundColor: dark ? AppColors.lime : _cardDark,
+                      foregroundColor: dark ? AppColors.ink : Colors.white,
                       minimumSize: const Size(88, 38),
                       padding: const EdgeInsets.symmetric(horizontal: 18),
                       shape: const StadiumBorder(),
@@ -801,12 +814,13 @@ class _SmartRestockBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.isDark(context);
     final subtitle = lowCount == 0
         ? 'All inventory items are above reorder levels.'
         : '$lowCount ${lowCount == 1 ? 'item is' : 'items are'} at or below reorder level.';
 
     return Material(
-      color: _mintSoft,
+      color: dark ? _forestDark.withValues(alpha: 0.45) : _mintSoft,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -819,12 +833,12 @@ class _SmartRestockBanner extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: dark ? AppColors.darkSurface : Colors.white,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.trending_up_rounded,
-                  color: _forestGreen,
+                  color: dark ? AppColors.lime : _forestGreen,
                   size: 20,
                 ),
               ),
@@ -833,20 +847,20 @@ class _SmartRestockBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Smart restock',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: _forestGreen,
+                        color: dark ? AppColors.lime : _forestGreen,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
-                        color: AppColors.muted,
+                        color: dark ? AppColors.darkMuted : AppColors.muted,
                       ),
                     ),
                   ],
