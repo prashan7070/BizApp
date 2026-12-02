@@ -66,6 +66,7 @@ flutter:
   assets:
     - assets/onboarding/
     - assets/brand/
+    - assets/brand/moonstone/
   fonts:
     - family: SpaceGrotesk
       fonts:

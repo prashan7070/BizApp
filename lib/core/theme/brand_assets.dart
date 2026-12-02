@@ -19,6 +19,17 @@ class BrandAssets {
   static const String onboardingSecurity =
       'assets/onboarding/onboarding_security.svg';
 
+  static const String moonstoneOuter =
+      'assets/brand/moonstone/moonstone_outer.svg';
+  static const String moonstoneScroll =
+      'assets/brand/moonstone/moonstone_scroll.svg';
+  static const String moonstonePetals =
+      'assets/brand/moonstone/moonstone_petals.svg';
+  static const String moonstoneLotus =
+      'assets/brand/moonstone/moonstone_lotus.svg';
+  static const String moonstoneFull =
+      'assets/brand/moonstone/moonstone_full.svg';
+
   static Widget mark({double size = 84}) {
     return SvgPicture.asset(
       markSvg,
@@ -43,6 +54,20 @@ class BrandAssets {
       width: width,
       height: height,
       fit: BoxFit.contain,
+    );
+  }
+
+  static Widget tintedSvg(
+    String assetPath, {
+    required double size,
+    required Color color,
+  }) {
+    return SvgPicture.asset(
+      assetPath,
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
     );
   }
 }
