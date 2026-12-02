@@ -49,6 +49,7 @@ class SecurityService {
   static const _kFails = 'pin_fails_v1';
   static const _kLockUntil = 'pin_lock_until_v1';
   static const _kBio = 'bio_enabled_v1';
+  static const _kOnboardingDone = 'onboarding_done_v1';
 
   static const maxFreeAttempts = 5;
 
@@ -67,6 +68,13 @@ class SecurityService {
     }
     return key;
   }
+
+  // --- onboarding ----------------------------------------------------------
+  Future<bool> isOnboardingDone() async =>
+      (await _store.read(key: _kOnboardingDone)) == '1';
+
+  Future<void> setOnboardingDone() =>
+      _store.write(key: _kOnboardingDone, value: '1');
 
   // --- PIN -----------------------------------------------------------------
   Future<bool> hasPin() async => (await _store.read(key: _kPinHash)) != null;

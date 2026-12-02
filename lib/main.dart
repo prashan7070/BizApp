@@ -27,13 +27,19 @@ Future<void> main() async {
   }
 
   final hasPin = await security.hasPin();
+  final onboardingDone = hasPin || await security.isOnboardingDone();
 
   runApp(ProviderScope(
     overrides: [
       databaseProvider.overrideWithValue(db),
       securityServiceProvider.overrideWithValue(security),
       initialLockStatusProvider.overrideWithValue(
-          hasPin ? LockStatus.locked : LockStatus.needsSetup),
+        hasPin
+            ? LockStatus.locked
+            : (onboardingDone
+                ? LockStatus.needsSetup
+                : LockStatus.needsOnboarding),
+      ),
     ],
     child: const BizApp(),
   ));

@@ -155,7 +155,7 @@ Bottom tabs (floating nav bar): **Home · Customers · Analytics · More**.
 
 | # | Screen | Layout (top → bottom) | Status |
 |---|---|---|---|
-| 1 | Onboarding | full-bleed abstract colourful artwork, white rounded sheet at bottom: heading "Turn ideas into progress", subtitle, black "Get started" button; 3 pages max | TO BUILD |
+| 1 | Onboarding | full-bleed abstract colourful artwork, white rounded sheet at bottom: heading "Turn ideas into progress", subtitle, black "Get started" button; 3 pages max | built |
 | 2 | Lock / PIN setup | logo, PIN dots, keypad, biometric button, lockout message | built |
 | 3 | Home | greeting + settings button · pill tabs (period) · 3 KPI tiles (Revenue, Orders, Unpaid) · "Open invoices" horizontal dark cards (customer, number, progress, due date) · "Stock alerts" list | built |
 | 4 | Customers | header + add · list tiles (avatar, name, phone, balance owed/Settled) · add sheet | built; add detail page, statement, search |

@@ -7,6 +7,7 @@ import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'features/analytics/analytics_screen.dart';
 import 'features/auth/lock_screen.dart';
+import 'features/auth/onboarding_screen.dart';
 import 'features/customers/customer_detail_screen.dart';
 import 'features/customers/customers_screen.dart';
 import 'features/finance/expenses_screen.dart';
@@ -145,7 +146,10 @@ class _BizAppState extends ConsumerState<BizApp> with WidgetsBindingObserver {
           fit: StackFit.expand,
           children: [
             child ?? const SizedBox.shrink(),
-            if (lock != LockStatus.unlocked) const LockScreen(),
+            if (lock == LockStatus.needsOnboarding)
+              const OnboardingScreen()
+            else if (lock != LockStatus.unlocked)
+              const LockScreen(),
             if (_hidden) const Positioned.fill(child: ColoredBox(color: AppColors.ink)),
           ],
         );
