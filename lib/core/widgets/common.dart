@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 
 /// Near-black rounded card used for featured items and the chart.
 class DarkCard extends StatelessWidget {
@@ -78,8 +79,8 @@ class SectionHeader extends StatelessWidget {
         children: [
           Expanded(
             child: Text(title,
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w600)),
+                style: AppTypography.heading(
+                    fontSize: 18, fontWeight: FontWeight.w700)),
           ),
           if (actionLabel != null)
             TextButton(
@@ -158,8 +159,8 @@ class ScreenHeader extends StatelessWidget {
             child: Text(
               title,
               textAlign: TextAlign.center,
-              style:
-                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              style: AppTypography.heading(
+                  fontSize: 18, fontWeight: FontWeight.w700),
             ),
           ),
           trailing ?? const SizedBox(width: 48, height: 48),
@@ -277,8 +278,8 @@ class EmptyState extends StatelessWidget {
         children: [
           Text(title,
               textAlign: TextAlign.center,
-              style:
-                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+              style: AppTypography.heading(
+                  fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text(message,
               textAlign: TextAlign.center,

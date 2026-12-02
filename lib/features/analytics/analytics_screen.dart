@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/pill_tabs.dart';
@@ -234,10 +235,10 @@ class _ChartCardState extends State<_ChartCard>
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(Money.format(summary.revenueMinor),
-                      style: const TextStyle(
+                      style: AppTypography.number(
                           color: Colors.white,
                           fontSize: 26,
-                          fontWeight: FontWeight.w600)),
+                          fontWeight: FontWeight.w700)),
                 ),
               ),
               const SizedBox(width: 8),

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/database/tables.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
@@ -114,10 +115,10 @@ class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
                                 Expanded(
                                   child: Text(
                                     o.number,
-                                    style: const TextStyle(
+                                    style: AppTypography.heading(
                                       color: Colors.white,
                                       fontSize: 22,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),

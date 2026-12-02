@@ -1,6 +1,54 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
+
+/// App-wide typography helpers:
+/// - DM Sans for body text, labels, buttons, dates, and supporting info.
+/// - Manrope for headings, prices, statistics, and prominent numbers.
+class AppTypography {
+  AppTypography._();
+
+  static double _tightTracking(double fontSize) {
+    if (fontSize >= 26) return -0.6;
+    if (fontSize >= 20) return -0.4;
+    if (fontSize >= 16) return -0.25;
+    return -0.15;
+  }
+
+  /// Manrope for headings with clean, slightly tight letter spacing.
+  static TextStyle heading({
+    double fontSize = 18,
+    FontWeight fontWeight = FontWeight.w700,
+    Color? color,
+    double? height,
+  }) {
+    return GoogleFonts.manrope(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: _tightTracking(fontSize),
+      color: color,
+      height: height,
+    );
+  }
+
+  /// Manrope with tabular figures for prices, statistics, and prominent numbers.
+  static TextStyle number({
+    double fontSize = 16,
+    FontWeight fontWeight = FontWeight.w700,
+    Color? color,
+    double? height,
+  }) {
+    return GoogleFonts.manrope(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: _tightTracking(fontSize),
+      fontFeatures: const [FontFeature.tabularFigures()],
+      color: color,
+      height: height,
+    );
+  }
+}
 
 ThemeData buildAppTheme() {
   final scheme = ColorScheme.fromSeed(
@@ -17,15 +65,60 @@ ThemeData buildAppTheme() {
 
   final base = ThemeData(
     useMaterial3: true,
-    fontFamily: 'SpaceGrotesk',
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.bg,
   );
 
-  final text = base.textTheme.apply(
-    fontFamily: 'SpaceGrotesk',
+  // DM Sans as the default font for body text, labels, buttons, dates, and supporting info.
+  final dmSans = GoogleFonts.dmSansTextTheme(base.textTheme).apply(
     bodyColor: AppColors.ink,
     displayColor: AppColors.ink,
+  );
+
+  // Manrope for display, headline, and prominent title styles with tight tracking.
+  final text = dmSans.copyWith(
+    displayLarge: GoogleFonts.manrope(
+      textStyle: dmSans.displayLarge,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.8,
+    ),
+    displayMedium: GoogleFonts.manrope(
+      textStyle: dmSans.displayMedium,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.7,
+    ),
+    displaySmall: GoogleFonts.manrope(
+      textStyle: dmSans.displaySmall,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.6,
+    ),
+    headlineLarge: GoogleFonts.manrope(
+      textStyle: dmSans.headlineLarge,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.5,
+    ),
+    headlineMedium: GoogleFonts.manrope(
+      textStyle: dmSans.headlineMedium,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.45,
+    ),
+    headlineSmall: GoogleFonts.manrope(
+      textStyle: dmSans.headlineSmall,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.35,
+    ),
+    titleLarge: GoogleFonts.manrope(
+      textStyle: dmSans.titleLarge,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -0.3,
+    ),
+    titleMedium: GoogleFonts.manrope(
+      textStyle: dmSans.titleMedium,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.2,
+    ),
+    titleSmall: dmSans.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+    labelLarge: dmSans.labelLarge?.copyWith(fontWeight: FontWeight.w600),
   );
 
   OutlineInputBorder border(Color c) => OutlineInputBorder(

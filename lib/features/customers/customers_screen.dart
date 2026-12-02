@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/common.dart';
 
@@ -156,8 +157,9 @@ class _AddCustomerSheetState extends ConsumerState<_AddCustomerSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('New customer',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+              Text('New customer',
+                  style: AppTypography.heading(
+                      fontSize: 20, fontWeight: FontWeight.w700)),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _name,

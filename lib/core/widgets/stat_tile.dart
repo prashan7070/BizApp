@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../utils/money.dart';
 
 /// Small grey KPI tile ("72% +9% / Workload").
@@ -32,7 +33,8 @@ class StatTile extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            style: AppTypography.number(
+                fontSize: 20, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Row(

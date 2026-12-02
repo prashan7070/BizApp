@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
@@ -115,10 +116,10 @@ class ProfitLossScreen extends ConsumerWidget {
                                     fit: BoxFit.scaleDown,
                                     child: Text(
                                       Money.format(report.netProfitMinor),
-                                      style: const TextStyle(
+                                      style: AppTypography.number(
                                         color: Colors.white,
                                         fontSize: 28,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),

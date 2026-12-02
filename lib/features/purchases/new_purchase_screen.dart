@@ -7,6 +7,7 @@ import '../../core/database/app_database.dart';
 import '../../core/database/tables.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
@@ -381,10 +382,10 @@ class _NewPurchaseScreenState extends ConsumerState<NewPurchaseScreen> {
                         ),
                         Text(
                           Money.format(total),
-                          style: const TextStyle(
+                          style: AppTypography.number(
                             color: Colors.white,
                             fontSize: 22,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],

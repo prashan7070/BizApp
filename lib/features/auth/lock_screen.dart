@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../core/security/lock_controller.dart';
 import '../../core/security/security_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_background.dart';
 
 /// Handles both first-time PIN creation and everyday unlock.
@@ -395,7 +396,7 @@ class _Keypad extends StatelessWidget {
                         child: icon != null
                             ? Icon(icon, semanticLabel: tip)
                             : Text(label,
-                                style: const TextStyle(
+                                style: AppTypography.number(
                                     fontSize: 26, fontWeight: FontWeight.w500)),
                       ),
                     ),

@@ -7,6 +7,7 @@ import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
 import '../../core/security/step_up_auth.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
@@ -202,10 +203,10 @@ class _ExpensesChartCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             Money.format(totalMinor),
-            style: const TextStyle(
+            style: AppTypography.number(
               color: Colors.white,
               fontSize: 28,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 16),
@@ -440,8 +441,8 @@ class _ExpenseSheetState extends ConsumerState<_ExpenseSheet> {
             children: [
               Text(
                 widget.existing == null ? 'New expense' : 'Edit expense',
-                style:
-                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                style: AppTypography.heading(
+                    fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 16),
               TextFormField(

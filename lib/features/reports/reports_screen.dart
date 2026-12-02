@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../core/security/step_up_auth.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/common.dart';
@@ -321,10 +322,10 @@ class ReportsScreen extends ConsumerWidget {
                           const SizedBox(height: 4),
                           Text(
                             data.summaryValue,
-                            style: const TextStyle(
+                            style: AppTypography.number(
                               color: Colors.white,
                               fontSize: 26,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],

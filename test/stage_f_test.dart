@@ -52,8 +52,14 @@ void main() {
     expect(find.text('42'), findsOneWidget);
   });
 
-  test('buildAppTheme uses bundled SpaceGrotesk font', () {
+  test('buildAppTheme uses DM Sans for body and Manrope for headings/numbers', () {
     final theme = buildAppTheme();
-    expect(theme.textTheme.bodyMedium?.fontFamily, 'SpaceGrotesk');
+    expect(theme.textTheme.bodyMedium?.fontFamily, startsWith('DMSans'));
+    expect(theme.textTheme.headlineMedium?.fontFamily, startsWith('Manrope'));
+    expect(theme.textTheme.headlineMedium?.letterSpacing, lessThan(0));
+    final numStyle = AppTypography.number(fontSize: 24);
+    expect(numStyle.fontFamily, startsWith('Manrope'));
+    expect(numStyle.letterSpacing, lessThan(0));
+    expect(numStyle.fontFeatures, contains(const FontFeature.tabularFigures()));
   });
 }
