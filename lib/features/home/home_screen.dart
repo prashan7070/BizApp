@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/moonstone_backdrop.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/pill_tabs.dart';
 import '../analytics/analytics_logic.dart';
@@ -230,7 +229,7 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _RevenueHeroCard extends StatefulWidget {
+class _RevenueHeroCard extends StatelessWidget {
   const _RevenueHeroCard({
     required this.revenueMinor,
     required this.deltaPct,
@@ -244,245 +243,140 @@ class _RevenueHeroCard extends StatefulWidget {
   final VoidCallback onTap;
 
   @override
-  State<_RevenueHeroCard> createState() => _RevenueHeroCardState();
-}
-
-class _RevenueHeroCardState extends State<_RevenueHeroCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  bool _reduceMotion = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2600),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    if (reduce != _reduceMotion) {
-      _reduceMotion = reduce;
-      if (reduce) {
-        _ctrl.stop();
-        _ctrl.value = 0.5;
-      } else {
-        _ctrl.repeat(reverse: true);
-      }
-    } else if (!reduce && !_ctrl.isAnimating) {
-      _ctrl.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final delta = widget.deltaPct;
+    final delta = deltaPct;
     final up = (delta ?? 0) >= 0;
-    final periodWord = widget.periodLabel == 'Today'
-        ? 'day'
-        : widget.periodLabel.toLowerCase();
+    final periodWord =
+        periodLabel == 'Today' ? 'day' : periodLabel.toLowerCase();
 
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(24),
       child: InkWell(
         borderRadius: BorderRadius.circular(24),
-        onTap: widget.onTap,
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [_forestGreen, _forestDark],
+        onTap: onTap,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Ink(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [_forestGreen, _forestDark],
+              ),
             ),
-          ),
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
+            child: Stack(
+              children: [
+                Positioned(
+                  right: -28,
+                  top: -36,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 150,
+                      height: 150,
                       decoration: BoxDecoration(
-                        color: AppColors.lime,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.account_balance_wallet_outlined,
-                        color: AppColors.ink,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'REVENUE',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.9,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        Money.format(widget.revenueMinor),
-                        style: AppTypography.number(
-                          color: Colors.white,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w700,
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            Colors.white.withValues(alpha: 0.10),
+                            Colors.white.withValues(alpha: 0.0),
+                          ],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        if (delta != null) ...[
-                          Icon(
-                            up
-                                ? Icons.trending_up_rounded
-                                : Icons.trending_down_rounded,
-                            size: 16,
-                            color:
-                                up ? AppColors.lime : const Color(0xFFFF8A8A),
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              '${deltaLabel(delta)} vs last $periodWord',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: up
-                                    ? AppColors.lime
-                                    : const Color(0xFFFF8A8A),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ] else
-                          Flexible(
-                            child: Text(
-                              'Sales total for ${widget.periodLabel.toLowerCase()}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              RepaintBoundary(
-                child: AnimatedBuilder(
-                  animation: _ctrl,
-                  builder: (context, _) {
-                    final t = _reduceMotion ? 0.5 : _ctrl.value;
-                    final bob = _reduceMotion
-                        ? 0.0
-                        : math.sin(t * math.pi * 2) * 3.0;
-                    final pulse =
-                        _reduceMotion ? 1.0 : 1.0 + math.sin(t * math.pi) * 0.06;
-                    return Transform.translate(
-                      offset: Offset(0, bob),
-                      child: Stack(
-                        alignment: Alignment.center,
+                const Positioned.fill(
+                  child: MoonstoneBackdrop(),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AppColors.lime,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.account_balance_wallet_outlined,
+                          color: AppColors.ink,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'REVENUE',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.9,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          Money.format(revenueMinor),
+                          style: AppTypography.number(
+                            color: Colors.white,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
                         children: [
-                          Transform.scale(
-                            scale: pulse,
-                            child: Container(
-                              width: 82,
-                              height: 82,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white.withValues(alpha: 0.06),
-                                border: Border.all(
-                                  color: AppColors.lime.withValues(alpha: 0.22),
-                                  width: 1.2,
+                          if (delta != null) ...[
+                            Icon(
+                              up
+                                  ? Icons.trending_up_rounded
+                                  : Icons.trending_down_rounded,
+                              size: 16,
+                              color:
+                                  up ? AppColors.lime : const Color(0xFFFF8A8A),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                '${deltaLabel(delta)} vs last $periodWord',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: up
+                                      ? AppColors.lime
+                                      : const Color(0xFFFF8A8A),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
-                          ),
-                          Container(
-                            width: 62,
-                            height: 62,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: 0.09),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                _MiniBar(
-                                  height: 14 + (_reduceMotion ? 0 : 4 * t),
-                                  color: Colors.white54,
-                                ),
-                                const SizedBox(width: 4),
-                                _MiniBar(
-                                  height:
-                                      20 + (_reduceMotion ? 0 : 5 * (1 - t)),
+                          ] else
+                            Flexible(
+                              child: Text(
+                                'Sales total for ${periodLabel.toLowerCase()}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
                                   color: Colors.white70,
+                                  fontSize: 13,
                                 ),
-                                const SizedBox(width: 4),
-                                _MiniBar(
-                                  height: 28 + (_reduceMotion ? 0 : 4 * t),
-                                  color: AppColors.lime,
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
                         ],
                       ),
-                    );
-                  },
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniBar extends StatelessWidget {
-  const _MiniBar({required this.height, required this.color});
-  final double height;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Container(
-        width: 7,
-        height: height,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(4),
         ),
       ),
     );
