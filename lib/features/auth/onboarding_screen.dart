@@ -352,35 +352,30 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                         child: Row(
                           children: [
                             SizedBox(
-                              width: 72,
-                              child: IgnorePointer(
-                                ignoring: last,
-                                child: AnimatedOpacity(
-                                  duration: _reduceMotion
-                                      ? const Duration(milliseconds: 150)
-                                      : const Duration(milliseconds: 200),
-                                  opacity: last ? 0 : 1,
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: TextButton(
-                                      onPressed: _complete,
-                                      style: TextButton.styleFrom(
-                                        foregroundColor: AppColors.ink,
-                                        minimumSize: const Size(48, 48),
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8),
-                                      ),
-                                      child: const Text(
-                                        'Skip',
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w500,
+                              width: last && narrow ? 0 : (narrow ? 56 : 72),
+                              child: last
+                                  ? null
+                                  : Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: TextButton(
+                                        onPressed: _complete,
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: AppColors.ink,
+                                          minimumSize: const Size(48, 48),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 6),
+                                        ),
+                                        child: const Text(
+                                          'Skip',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.clip,
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                              ),
                             ),
                             Expanded(
                               child: Row(
@@ -407,48 +402,60 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                                 ],
                               ),
                             ),
-                            AnimatedBuilder(
-                              animation: _ctaPulseCtrl,
-                              builder: (context, child) {
-                                final p = _ctaPulseCtrl.value;
-                                final pulse = _reduceMotion
-                                    ? 1.0
-                                    : 1.0 +
-                                        math.sin(p * math.pi) * 0.045;
-                                final pressScale = _ctaPressed ? 0.96 : 1.0;
-                                return Transform.scale(
-                                  scale: pulse * pressScale,
-                                  child: child,
-                                );
-                              },
-                              child: Listener(
-                                onPointerDown: (_) =>
-                                    setState(() => _ctaPressed = true),
-                                onPointerCancel: (_) =>
-                                    setState(() => _ctaPressed = false),
-                                onPointerUp: (_) =>
-                                    setState(() => _ctaPressed = false),
-                                child: ElevatedButton(
-                                  onPressed: _next,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.white,
-                                    foregroundColor: AppColors.ink,
-                                    elevation: 0,
-                                    shadowColor: Colors.transparent,
-                                    minimumSize: Size(last ? 132 : 92, 52),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 22),
-                                    shape: const StadiumBorder(),
-                                    textStyle: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 160),
-                                    child: Text(
-                                      last ? 'Get started' : 'Next',
-                                      key: ValueKey(last),
+                            Flexible(
+                              flex: 2,
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: AnimatedBuilder(
+                                  animation: _ctaPulseCtrl,
+                                  builder: (context, child) {
+                                    final p = _ctaPulseCtrl.value;
+                                    final pulse = _reduceMotion
+                                        ? 1.0
+                                        : 1.0 +
+                                            math.sin(p * math.pi) * 0.045;
+                                    final pressScale =
+                                        _ctaPressed ? 0.96 : 1.0;
+                                    return Transform.scale(
+                                      scale: pulse * pressScale,
+                                      child: child,
+                                    );
+                                  },
+                                  child: Listener(
+                                    onPointerDown: (_) =>
+                                        setState(() => _ctaPressed = true),
+                                    onPointerCancel: (_) =>
+                                        setState(() => _ctaPressed = false),
+                                    onPointerUp: (_) =>
+                                        setState(() => _ctaPressed = false),
+                                    child: ElevatedButton(
+                                      onPressed: _next,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.white,
+                                        foregroundColor: AppColors.ink,
+                                        elevation: 0,
+                                        shadowColor: Colors.transparent,
+                                        minimumSize: Size(
+                                            last ? (narrow ? 104 : 132) : 84,
+                                            52),
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: narrow ? 14 : 22),
+                                        shape: const StadiumBorder(),
+                                        textStyle: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      child: AnimatedSwitcher(
+                                        duration:
+                                            const Duration(milliseconds: 160),
+                                        child: FittedBox(
+                                          key: ValueKey(last),
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                              last ? 'Get started' : 'Next'),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
