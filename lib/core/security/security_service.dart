@@ -195,9 +195,9 @@ class SecurityService {
   // --- biometrics ----------------------------------------------------------
   Future<BiometricDescriptor> describeBiometrics() async {
     try {
-      final supported = await _auth.isDeviceSupported();
       final canCheck = await _auth.canCheckBiometrics;
-      if (!supported) {
+      final supported = await _auth.isDeviceSupported();
+      if (!canCheck && !supported) {
         return const BiometricDescriptor(
           capability: BiometricCapability.unavailable,
           label: 'Biometrics',
@@ -206,7 +206,7 @@ class SecurityService {
       }
 
       final types = await _auth.getAvailableBiometrics();
-      if (!canCheck || types.isEmpty) {
+      if (!canCheck || !supported || types.isEmpty) {
         return const BiometricDescriptor(
           capability: BiometricCapability.notEnrolled,
           label: 'Fingerprint / Face',

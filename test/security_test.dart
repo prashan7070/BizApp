@@ -53,14 +53,20 @@ class _MemoryStorage extends FlutterSecureStorage {
 }
 
 class _FakeLocalAuth extends LocalAuthentication {
-  _FakeLocalAuth({required this.types});
+  _FakeLocalAuth({
+    required this.types,
+    this.supported = true,
+    this.canCheck,
+  });
   final List<BiometricType> types;
+  final bool supported;
+  final bool? canCheck;
 
   @override
-  Future<bool> isDeviceSupported() async => true;
+  Future<bool> isDeviceSupported() async => supported;
 
   @override
-  Future<bool> get canCheckBiometrics async => types.isNotEmpty;
+  Future<bool> get canCheckBiometrics async => canCheck ?? types.isNotEmpty;
 
   @override
   Future<List<BiometricType>> getAvailableBiometrics() async => types;
@@ -186,6 +192,20 @@ void main() {
     final desc = await sec.describeBiometrics();
     expect(desc.capability, BiometricCapability.weakOnly);
     expect(await sec.canUseBiometrics(), isFalse);
+  });
+
+  test('Hardware present without enrolled biometrics returns notEnrolled',
+      () async {
+    final sec = SecurityService(
+      storage: _MemoryStorage(),
+      auth: _FakeLocalAuth(
+        types: const [],
+        supported: false,
+        canCheck: true,
+      ),
+    );
+    final desc = await sec.describeBiometrics();
+    expect(desc.capability, BiometricCapability.notEnrolled);
   });
 
   test('Invalidated biometric key automatically disables biometric unlock',
