@@ -31,11 +31,11 @@ class FloatingNavBar extends StatelessWidget {
         child: Container(
           height: 68,
           decoration: BoxDecoration(
-            color: AppColors.ink,
+            color: const Color(0xFF132019),
             borderRadius: BorderRadius.circular(34),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.10),
+                color: Colors.black.withValues(alpha: 0.12),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -71,6 +71,7 @@ class _Item extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       button: true,
       selected: selected,
@@ -79,23 +80,24 @@ class _Item extends StatelessWidget {
         message: destination.label,
         child: InkResponse(
           onTap: onTap,
-          radius: 32,
+          radius: 34,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: 52,
+            duration: reduce
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            width: selected ? 68 : 52,
             height: 52,
             decoration: BoxDecoration(
-              color: selected
-                  ? Colors.white.withValues(alpha: 0.18)
-                  : Colors.transparent,
-              shape: BoxShape.circle,
+              color: selected ? AppColors.lime : Colors.transparent,
+              borderRadius: BorderRadius.circular(22),
             ),
             child: Icon(
               selected
                   ? (destination.activeIcon ?? destination.icon)
                   : destination.icon,
               size: 24,
-              color: selected ? Colors.white : Colors.white54,
+              color: selected ? const Color(0xFF132019) : Colors.white54,
             ),
           ),
         ),
