@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
@@ -18,14 +17,13 @@ ThemeData buildAppTheme() {
 
   final base = ThemeData(
     useMaterial3: true,
+    fontFamily: 'SpaceGrotesk',
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.bg,
   );
 
-  // Space Grotesk is the closest match to the reference typography.
-  // For a store release, download the font files and bundle them as assets
-  // so the app works offline on first launch (see docs/GUIDE.md).
-  final text = GoogleFonts.spaceGroteskTextTheme(base.textTheme).apply(
+  final text = base.textTheme.apply(
+    fontFamily: 'SpaceGrotesk',
     bodyColor: AppColors.ink,
     displayColor: AppColors.ink,
   );
