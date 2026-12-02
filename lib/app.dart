@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/providers.dart';
 import 'core/security/lock_controller.dart';
+import 'core/security/security_service.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'features/analytics/analytics_screen.dart';
@@ -108,6 +110,7 @@ class BizApp extends ConsumerStatefulWidget {
 
 class _BizAppState extends ConsumerState<BizApp> with WidgetsBindingObserver {
   bool _hidden = false; // privacy cover in the app switcher
+  DateTime? _pausedAt;
 
   @override
   void initState() {
@@ -127,8 +130,32 @@ class _BizAppState extends ConsumerState<BizApp> with WidgetsBindingObserver {
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden;
     setState(() => _hidden = away);
-    // Re-lock as soon as the app goes to the background.
+
     if (state == AppLifecycleState.paused) {
+      _pausedAt = DateTime.now();
+      _maybeAutoLockOnPause();
+    } else if (state == AppLifecycleState.resumed) {
+      _maybeAutoLockOnResume();
+    }
+  }
+
+  Future<void> _maybeAutoLockOnPause() async {
+    final delay = await ref.read(securityServiceProvider).getAutoLockDelay();
+    if (delay == AutoLockDelay.immediate && mounted) {
+      ref.read(lockProvider.notifier).lock();
+    }
+  }
+
+  Future<void> _maybeAutoLockOnResume() async {
+    final pausedAt = _pausedAt;
+    _pausedAt = null;
+    final delay = await ref.read(securityServiceProvider).getAutoLockDelay();
+    if (!mounted) return;
+    if (SecurityService.shouldAutoLock(
+      pausedAt: pausedAt,
+      now: DateTime.now(),
+      delay: delay,
+    )) {
       ref.read(lockProvider.notifier).lock();
     }
   }
@@ -136,6 +163,9 @@ class _BizAppState extends ConsumerState<BizApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final lock = ref.watch(lockProvider);
+    ref.read(securityServiceProvider).setSecureScreen(
+          lock != LockStatus.unlocked,
+        );
     return MaterialApp.router(
       title: 'BizApp',
       debugShowCheckedModeBanner: false,
